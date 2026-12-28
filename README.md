@@ -9,8 +9,6 @@ next review. Each installation has one learner and its own PostgreSQL database.
 The interface is in English. In **Settings**, choose **Portuguese (Brazil)**
 or **English (US)** as your **Study language** for card generation and grading.
 
-*The screenshots show the sample decks in an earlier Portuguese version.*
-
 ![Memoraize in dark mode. One review completed, four cards left today and three starter decks.](docs/screenshots/overview.jpg)
 
 ## A review
@@ -28,7 +26,7 @@ Dividing by the 200 alerts gives 40% precision.
 
 <p align="center">
   <img src="docs/screenshots/recall.jpg" width="39%" alt="A learner types 80% and identifies the 100 actual fraud cases as the denominator.">
-  <img src="docs/screenshots/recall-answer.jpg" width="39%" alt="The reference answer and four possible review intervals appear after reveal.">
+  <img src="docs/screenshots/recall-answer.jpg" width="39%" alt="The reference answer confirms 80% recall. The next review is in 1 minute for Again, 5 minutes and 30 seconds for Hard, 10 minutes for Good or 8 days for Easy.">
 </p>
 
 Suppose you got it right after a long pause. **Hard** would bring
