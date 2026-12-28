@@ -12,8 +12,8 @@ cat .env.docker/invitation
 ```
 
 Open [the local app](http://127.0.0.1:8000). Paste the code into
-**Código de convite**, choose a name, email and password, then select
-**Experimentar com 12 cartões**. Save the password in a password manager.
+**Invitation code**, choose a name, email and password, then select
+**Try 12 sample cards**. Save the password in a password manager.
 There is no email delivery or password reset service. Each database accepts
 one owner. The invitation cannot create another account after registration.
 You can delete `.env.docker/invitation` after creating your account.
@@ -23,7 +23,7 @@ connects with a dedicated PostgreSQL role. The web port only listens on
 the local computer and the database has no published port. The script
 builds the client, runs migrations and waits for a working database connection.
 It does not read provider keys from your development `.env` into the app.
-To use AI, add your own key in **Configurações**.
+To use AI, add your own key in **Settings**.
 
 | Task | Command |
 | --- | --- |
@@ -39,7 +39,7 @@ them, publish Compose configuration output or use `docker compose down -v`
 on a collection you want to keep. Back up before upgrading because startup
 applies pending migrations automatically.
 
-The local setup runs no scheduled jobs. Use manual sync in **Fontes**.
+The local setup runs no scheduled jobs. Use manual sync in **Sources**.
 For access across devices or incoming webhooks, use a separate
 [HTTPS deployment](#production-operations). Keep the app visible during
 dictation. Study requires a connection to your server.
@@ -124,7 +124,7 @@ the environment variable and redeploy. Without a key, you can still import
 notes, read `question :: answer` pairs, edit cards and review them manually.
 
 - Use the microphone in the answer field, then choose
-  **Transcrever**. The recording goes to [GPT-Transcribe](https://developers.openai.com/api/docs/models/gpt-transcribe)
+  **Transcribe**. The recording goes to [GPT-Transcribe](https://developers.openai.com/api/docs/models/gpt-transcribe)
   with the configured OpenAI API key. The returned text joins the editable
   draft. The app does not store the recording, score the answer or schedule
   another review as part of dictation.
@@ -158,7 +158,7 @@ dynamic client registration, OAuth with PKCE and a single-use state.
 After you authorize the connection, the picker opens at the top level of
 the private sidebar. Use the other tabs for shared, favorite or recent pages.
 Expand a page to load its children in place and check the rows you want
-to import. With **Incluir subpáginas** selected, the picker follows child
+to import. With **Include subpages** selected, the picker follows child
 pages recursively. Each page with study text or MCP image blocks becomes a separate source in
 the chosen deck. Pages that serve only as an index and links to other
 pages do not become study material. Repeating an import updates existing
@@ -232,7 +232,7 @@ Generate a fresh high-entropy invitation and secrets using the Python example
 above in a separate private directory with a copy of `.env.example`.
 Transfer only the production values listed below, replacing both the
 database URL and the origin. Give the raw invitation only to the owner,
-who pastes it into **Código de convite** on first access.
+who pastes it into **Invitation code** on first access.
 
 | Secret or variable | Purpose |
 | --- | --- |
@@ -247,7 +247,7 @@ who pastes it into **Código de convite** on first access.
 Set `MEMORAIZE_LOCAL=1` only for local HTTP development. The deployed app
 requires HTTPS cookies. Keep secrets out of Vite's public environment.
 
-For a modified deployment, update the **Código-fonte** link in
+For a modified deployment, update the **Source code** link in
 [`SourceLinks`](../src/ui.tsx) to offer the corresponding source for
 the version you serve. Include the build and installation files. Keep
 all instance-specific data and keys out of the source archive.

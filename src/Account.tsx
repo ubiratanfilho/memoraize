@@ -32,13 +32,13 @@ export function Account({
         <Brand />
         <div className="welcome-title">
           <h1>
-            Aprenda hoje.
+            Learn today.
             <br />
-            <em>Lembre amanhã.</em>
+            <em>Remember tomorrow.</em>
           </h1>
           <p>
-            Transforme suas notas em cartões e revise no momento certo. Digite
-            ou dite suas respostas.
+            Turn your notes into flashcards and review them at the right time.
+            Type or dictate your answers.
           </p>
         </div>
       </aside>
@@ -46,13 +46,13 @@ export function Account({
         <ThemeToggle />
         <div className="auth-fields">
           <span className="eyebrow">
-            <ShieldCheck size={16} /> Acesso privado
+            <ShieldCheck size={16} /> Private access
           </span>
-          <h1>{signup ? "Crie sua conta" : "Boas-vindas de volta"}</h1>
+          <h1>{signup ? "Create your account" : "Welcome back"}</h1>
           <p>
             {signup
-              ? "Use o convite para ativar seu espaço de estudos."
-              : "Entre para continuar de onde parou."}
+              ? "Use your invitation code to set up your study space."
+              : "Sign in to pick up where you left off."}
           </p>
           <form
             className="stack"
@@ -72,10 +72,10 @@ export function Account({
           >
             {signup && (
               <label>
-                Como quer ser chamado?
+                What should we call you?
                 <input
                   name="name"
-                  placeholder="Seu nome"
+                  placeholder="Your name"
                   autoComplete="given-name"
                   required
                   maxLength={80}
@@ -83,25 +83,25 @@ export function Account({
               </label>
             )}
             <label>
-              E-mail
+              Email
               <input
                 name="email"
                 type="email"
-                placeholder="voce@exemplo.com"
+                placeholder="you@example.com"
                 required
                 autoComplete="email"
                 maxLength={254}
               />
             </label>
             <label>
-              Senha
+              Password
               <span className="with-icon">
                 <input
                   name="password"
                   type={visible ? "text" : "password"}
                   autoComplete={signup ? "new-password" : "current-password"}
                   placeholder={
-                    signup ? "Pelo menos 10 caracteres" : "Sua senha"
+                    signup ? "At least 10 characters" : "Your password"
                   }
                   minLength={signup ? 10 : 1}
                   maxLength={200}
@@ -110,7 +110,7 @@ export function Account({
                 <button
                   type="button"
                   className="plain icon"
-                  aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
+                  aria-label={visible ? "Hide password" : "Show password"}
                   onClick={() => setVisible(!visible)}
                 >
                   {visible ? <EyeOff /> : <Eye />}
@@ -122,23 +122,23 @@ export function Account({
                 <div className="valid">
                   <input type="hidden" name="invitation" value={invite} />
                   <Check size={16} />
-                  Convite preenchido
+                  Invitation code filled in
                 </div>
               ) : (
                 <label>
-                  Código de convite
+                  Invitation code
                   <input
                     name="invitation"
                     required
                     autoComplete="off"
-                    placeholder="Cole o código do arquivo de ativação"
+                    placeholder="Paste the code from your invitation file"
                     maxLength={200}
                   />
                 </label>
               ))}
             <Warning message={error} />
             <button className="primary big" type="submit" disabled={busy}>
-              {signup ? "Criar conta" : "Entrar"}
+              {signup ? "Create account" : "Sign in"}
               {busy ? <Spinner /> : <ArrowRight size={19} />}
             </button>
             {first && (
@@ -150,7 +150,7 @@ export function Account({
                   setSignup(!signup);
                 }}
               >
-                {signup ? "Já tenho uma conta" : "Tenho um convite"}
+                {signup ? "I already have an account" : "I have an invitation"}
               </button>
             )}
           </form>
@@ -186,8 +186,8 @@ export function Onboard({
       </div>
       <section className="onboard-card">
         <div className="intro">
-          <h1>Olá, {user.name.split(" ")[0]}!</h1>
-          <p>Por onde você quer começar?</p>
+          <h1>Hi, {user.name.split(" ")[0]}!</h1>
+          <p>How would you like to start?</p>
           <Warning message={error} />
           <div className="options">
             <button
@@ -199,8 +199,8 @@ export function Onboard({
                 <Layers3 />
               </span>
               <span>
-                <strong>Experimentar com 12 cartões</strong>
-                <small>Machine Learning, inglês e ciência da memória</small>
+                <strong>Try 12 sample cards</strong>
+                <small>Machine learning, English and memory science</small>
               </span>
               <ChevronRight />
             </button>
@@ -213,9 +213,9 @@ export function Onboard({
                 <NotebookText />
               </span>
               <span>
-                <strong>Trazer notas do Notion</strong>
+                <strong>Import notes from Notion</strong>
                 <small>
-                  Conecte sua conta e escolha quais páginas estudar.
+                  Connect your account and choose which pages to study.
                 </small>
               </span>
               <ChevronRight />
@@ -229,8 +229,8 @@ export function Onboard({
                 <Plus />
               </span>
               <span>
-                <strong>Criar meu primeiro cartão</strong>
-                <small>Comece do zero com um baralho vazio.</small>
+                <strong>Create my first card</strong>
+                <small>Start from scratch with an empty deck.</small>
               </span>
               <ChevronRight />
             </button>

@@ -291,8 +291,8 @@ def plain(rich_text):
 def title_of(obj):
     for value in obj.get("properties", {}).values():
         if value.get("type") == "title":
-            return plain(value["title"]) or "Sem título"
-    return plain(obj.get("title", [])) or "Sem título"
+            return plain(value["title"]) or "Untitled"
+    return plain(obj.get("title", [])) or "Untitled"
 
 
 def notion_emoji(icon):
@@ -306,7 +306,7 @@ def search_result(item):
     uid = page_id(item.get("id") or item.get("url", ""))
     result = {
         "id": uid,
-        "title": item.get("title") or "Sem título",
+        "title": item.get("title") or "Untitled",
         "url": link(uid),
         "kind": item.get("type", "page"),
     }
@@ -367,6 +367,13 @@ def mcp_material(text, parent):
         list(pages.values()),
         unescape(opening[1]) if opening else None,
     )
+
+
+def display_excerpt(reference: str | None, text: str | None) -> str | None:
+    # Stored passages and excerpts must match exactly for revisions and citations.
+    if text and reference and reference.startswith("img"):
+        return text.replace("Imagem ", "Image ", 1)
+    return text
 
 
 def mcp_passages(text, uid):
@@ -658,7 +665,7 @@ class Notion:
             views.append(
                 {
                     "id": str(view),
-                    "title": name.strip() or "Visualização",
+                    "title": name.strip() or "Untitled view",
                     "url": link(database) + "?v=" + view.hex,
                     "kind": "view",
                 }
@@ -789,7 +796,7 @@ class Notion:
                     0,
                     {
                         "id": key,
-                        "title": "Página do link",
+                        "title": "Linked page",
                         "url": link(key),
                         "kind": "page",
                     },

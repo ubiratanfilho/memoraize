@@ -61,7 +61,7 @@ test("a known error keeps its specific recovery instructions after a release", a
       ),
   );
   await expect(api("/sources/1/generate", "POST")).rejects.toThrow(
-    "confirme a geração",
+    "confirm AI generation",
   );
 });
 

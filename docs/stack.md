@@ -26,5 +26,6 @@ with its history. Exact Anki queue order and short steps may differ. AnkiWeb
 sync, a desktop profile, and a persistent server disk are unnecessary.
 
 Keep all credentials outside Git. The server uses the same OpenAI API
-in local development and production. Text for the learner is localized in the UI,
-while code, developer documentation and commits are written in English.
+in local development and production. The interface uses US English. The study
+language controls card generation and grading independently. Dates and times
+use the learner’s time zone.

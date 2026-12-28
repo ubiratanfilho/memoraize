@@ -72,7 +72,10 @@ def test_mcp_attachment_to_approved_card(logged, monkeypatch):
             assert args == {"id": uid}
             return {
                 "structuredContent": {
-                    "text": f'<content>\nLesson\n<image source="{ref}" />\n</content>'
+                    "text": (
+                        "<content>\nImagem 1 do livro\n"
+                        f'<image source="{ref}">Distribuição</image>\n</content>'
+                    )
                 }
             }
         assert name == "notion-get-file-content" and args == {"file": ref}
@@ -99,12 +102,23 @@ def test_mcp_attachment_to_approved_card(logged, monkeypatch):
     assert result.json() == {"added": 1}
     assert "no-store" in result.headers["cache-control"]
     assert requested == ["notion-fetch", "notion-get-file-content"]
-    resolve(logged, inbox(logged))
+    sync = logged.post(f"/api/sources/{src}/sync")
+    assert sync.json()["changed"] is False
+    drafts = inbox(logged)
+    assert drafts[0]["excerpt"] == "Image 1 · Distribuição"
+    resolve(logged, drafts)
+    text, image = logged.get(f"/api/sources/{src}/passages").json()
+    assert text["text"] == "Imagem 1 do livro"
+    assert image["text"] == "Image 1 · Distribuição"
+    assert image["cards"] == [drafts[0]["question"]]
+    cards = logged.get("/api/cards").json()
+    assert next(c for c in cards if c["source_url"])["excerpt"] == image["text"]
     with transaction() as db:
         row = db.execute(
             "SELECT c.visual,c.source_url,c.source_ref, s.passages FROM cards c JOIN sources s ON s.id=c.source_id"
         ).fetchone()
         assert PNG not in str(row)
+        assert row["passages"][1]["text"] == "Imagem 1 · Distribuição"
         assert row["source_ref"] == "img1"
         assert row["source_url"] == notion.link(uid) + "#" + block.hex
         assert row["visual"]["chart"] == LINE

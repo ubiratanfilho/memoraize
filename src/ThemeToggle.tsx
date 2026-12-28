@@ -29,7 +29,7 @@ export function ThemeToggle() {
   const [dark, setDark] = useState(
     () => document.documentElement.dataset.theme === "dark",
   );
-  const label = dark ? "Usar tema claro" : "Usar tema escuro";
+  const label = dark ? "Switch to light mode" : "Switch to dark mode";
   return (
     <button
       type="button"

@@ -79,20 +79,20 @@ test("recall filters restart at the first page and keep the full deck counts", a
     searchParams.get("recall") === "forgotten" ? [] : [card],
   );
   const summary = host.querySelector(".recall-summary")!;
-  expect(summary.textContent).toContain("5 de 45 cartões vistos");
+  expect(summary.textContent).toContain("5 of 45 cards seen");
   expect(paths.every((url) => url.searchParams.get("deck_id") === "3")).toBe(
     true,
   );
-  await click('[aria-label="Próxima página"]');
+  await click('[aria-label="Next page"]');
   expect(paths.at(-1)!.searchParams.get("offset")).toBe("40");
   await click(".recall-filters .peach");
   expect(paths.at(-1)!.searchParams.get("offset")).toBe("0");
   expect(paths.at(-1)!.searchParams.get("recall")).toBe("forgotten");
   expect(summary.querySelector('[aria-pressed="true"]')!.textContent).toContain(
-    "Não lembrei",
+    "Forgotten",
   );
-  expect(host.textContent).toContain("Nenhum cartão corresponde ao filtro.");
-  expect(summary.textContent).toContain("5 de 45 cartões vistos");
+  expect(host.textContent).toContain("No cards match your filters.");
+  expect(summary.textContent).toContain("5 of 45 cards seen");
   await click(".card-selection .link");
   expect(paths.at(-1)!.searchParams.get("recall")).toBe("");
   await click(".recall-filters .gray");
@@ -113,21 +113,23 @@ test("card history loads on demand in the learner's timezone and keeps editing a
         ]
       : [card],
   );
-  expect(host.querySelector(".last-review")!.textContent).toContain("Difícil");
+  expect(host.querySelector(".last-review")!.textContent).toContain("Hard");
   expect(host.querySelector(".last-review time")!.textContent).toContain(
-    "07:30",
+    "07:30 AM",
   );
   expect(paths.some((url) => url.pathname.endsWith("/reviews"))).toBe(false);
   await click(".recall-filters .mint");
   await click(".card-row");
   const dialog = host.querySelector("dialog")!;
-  expect(dialog.textContent).toContain("2 avaliações");
-  expect(dialog.querySelector("li:last-child")!.textContent).toContain("07:28");
+  expect(dialog.textContent).toContain("Rating history");
+  expect(dialog.textContent).toContain(card.question);
+  expect(dialog.textContent).toContain("2 ratings");
   expect(dialog.querySelector("li:last-child")!.textContent).toContain(
-    "De novo",
+    "7:28 AM",
   );
-  expect(dialog.textContent).toContain("Revisão marcada para");
-  await click('dialog [aria-label="Fechar"]');
+  expect(dialog.querySelector("li:last-child")!.textContent).toContain("Again");
+  expect(dialog.textContent).toContain("Next review scheduled for");
+  await click('dialog [aria-label="Close"]');
   expect(host.querySelector("dialog")).toBeNull();
   expect(host.querySelector('.mint[aria-pressed="true"]')).not.toBeNull();
   await click(".card-row");

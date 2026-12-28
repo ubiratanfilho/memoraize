@@ -68,6 +68,7 @@ def test_text_edit_replay_batch_and_detach(logged):
     assert logged.post(path + "/generate?method=manual").json() == {"added": 0}
     proposals = inbox(logged)
     assert len(proposals) == 3
+    assert {p["reason"] for p in proposals} == {"Imported from text"}
     assert logged.get("/api/cards").json()[0]["total"] == 12
     resolve(
         logged, proposals[:1], edit={"question": "Q3 modified", "answer": "Correct"}

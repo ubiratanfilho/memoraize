@@ -26,12 +26,12 @@ const art = {
   lemon: Layers3,
 };
 export const colorLabels = {
-  mint: "Menta",
-  lilac: "Lilás",
-  peach: "Pêssego",
-  sky: "Azul",
-  rose: "Rosa",
-  lemon: "Amarelo",
+  mint: "Mint",
+  lilac: "Lilac",
+  peach: "Peach",
+  sky: "Blue",
+  rose: "Pink",
+  lemon: "Yellow",
 };
 
 export function Brand() {
@@ -50,7 +50,7 @@ export function SourceLinks() {
         target="_blank"
         rel="noreferrer"
       >
-        Código-fonte
+        Source code
       </a>{" "}
       ·{" "}
       <a href={license} download="LICENSE.txt">
@@ -68,9 +68,9 @@ export function DeckIcon({ color }: { color: Color }) {
   );
 }
 export function Spinner() {
-  return <LoaderCircle className="spin" aria-label="Carregando" size={20} />;
+  return <LoaderCircle className="spin" aria-label="Loading" size={20} />;
 }
-export function Loading({ text = "Carregando…" }: { text?: string }) {
+export function Loading({ text = "Loading…" }: { text?: string }) {
   return (
     <div className="loading" role="status">
       <Spinner />
@@ -91,7 +91,7 @@ export function Warning({
       <span>{message}</span>
       {retry && (
         <button className="link" onClick={retry} type="button">
-          Tentar de novo
+          Try again
         </button>
       )}
     </div>
@@ -135,7 +135,7 @@ export function Modal({
           <button
             type="button"
             className="icon plain"
-            aria-label="Fechar"
+            aria-label="Close"
             onClick={close}
           >
             <X />
@@ -150,7 +150,7 @@ export function Modal({
 export function FormButtons({
   close,
   busy,
-  label = "Salvar",
+  label = "Save",
   danger = false,
 }: {
   close: () => void;
@@ -161,7 +161,7 @@ export function FormButtons({
   return (
     <div className="actions right">
       <button className="plain" type="button" onClick={close} disabled={busy}>
-        Cancelar
+        Cancel
       </button>
       <button
         className={danger ? "danger" : "primary"}
@@ -185,7 +185,7 @@ export function DeckSelect({
 }) {
   return (
     <label>
-      Baralho
+      Deck
       <select value={value} onChange={(e) => change(+e.target.value)} required>
         {decks.map((d) => (
           <option key={d.id} value={d.id}>
@@ -217,37 +217,37 @@ export function DraftFields({ draft }: { draft?: Draft }) {
       />
       {draft.visual.side === "question" && (
         <small>
-          Se você mudar os textos, o exercício manterá os valores deste exemplo
-          em todas as revisões.
+          If you edit the text, this exercise will use the same example values
+          in every review.
         </small>
       )}
       <label className="checkbox">
         <input type="checkbox" name="remove_visual" />
-        Remover gráfico ao salvar
+        Remove chart when saving
       </label>
     </div>
   );
   return (
     <>
       <label>
-        Pergunta
+        Question
         <textarea
           rows={3}
           name="question"
           required
-          placeholder="O que você quer lembrar?"
+          placeholder="What do you want to remember?"
           maxLength={1200}
           defaultValue={draft?.question}
         />
       </label>
       {draft?.visual?.side === "question" && chart}
       <label>
-        Resposta de referência
+        Reference answer
         <textarea
           rows={4}
           name="answer"
           required
-          placeholder="Escreva uma resposta curta e precisa."
+          placeholder="Write a short, precise answer."
           maxLength={6000}
           defaultValue={draft?.answer}
         />
@@ -255,14 +255,14 @@ export function DraftFields({ draft }: { draft?: Draft }) {
       {draft?.visual?.side === "answer" && chart}
       <details open={!!draft?.criteria.length}>
         <summary>
-          Critérios para a IA <span className="muted">· opcional</span>
+          AI grading criteria <span className="muted">· optional</span>
         </summary>
         <label className="note">
-          Um ponto essencial por linha, até 16 pontos.
+          Enter one key point per line, up to 16 points.
           <textarea
             rows={3}
             name="criteria"
-            placeholder="Ex. Identifica o denominador correto"
+            placeholder="e.g. Identifies the correct denominator"
             defaultValue={draft?.criteria.join("\n")}
           />
         </label>
@@ -282,7 +282,7 @@ export function Evidence({
   if (!title) return null;
   return (
     <details className="evidence">
-      <summary>Fonte · {title}</summary>
+      <summary>Source · {title}</summary>
       {excerpt && (
         <p>
           <MathText text={excerpt} />
@@ -290,7 +290,7 @@ export function Evidence({
       )}
       {url && (
         <a className="link" href={url} target="_blank" rel="noreferrer">
-          Abrir no Notion ↗
+          Open in Notion ↗
         </a>
       )}
     </details>

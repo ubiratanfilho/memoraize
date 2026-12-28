@@ -38,9 +38,14 @@ function dateRange(date: string, offset: number) {
     day.setUTCDate(day.getUTCDate() + offset + i);
     return {
       date: day.toISOString().slice(0, 10),
-      name: day
-        .toLocaleDateString("pt-BR", { weekday: "short", timeZone: "UTC" })
-        .replace(".", ""),
+      name: day.toLocaleDateString("en-US", {
+        weekday: "short",
+        timeZone: "UTC",
+      }),
+      title: day.toLocaleDateString("en-US", {
+        dateStyle: "medium",
+        timeZone: "UTC",
+      }),
     };
   });
 }
@@ -48,23 +53,23 @@ function Bars({
   items,
   today,
 }: {
-  items: { date: string; name: string; n: number }[];
+  items: { date: string; name: string; title: string; n: number }[];
   today: string;
 }) {
   const highest = Math.max(1, ...items.map((item) => item.n));
   return (
     <div className="bars">
-      {items.map(({ date, name, n }) => (
+      {items.map(({ date, name, title, n }) => (
         <div
           className={date === today ? "present" : ""}
           key={date}
-          title={date.split("-").reverse().join("/")}
+          title={title}
         >
           <b>{n}</b>
           <div className="bar">
             <i style={{ height: (n / highest) * 100 + "%" }} />
           </div>
-          <span>{date === today ? "Hoje" : name}</span>
+          <span>{date === today ? "Today" : name}</span>
         </div>
       ))}
     </div>
@@ -80,11 +85,11 @@ export function Week({ home }: { home: Home }) {
   return (
     <section className="panel week">
       <div>
-        <h3>{count(total, "revisão", "revisões")}</h3>
+        <h3>{count(total, "review", "reviews")}</h3>
         <p>
           {active
-            ? count(active, "dia de estudo", "dias de estudo")
-            : "Sua atividade vai aparecer aqui."}
+            ? count(active, "study day", "study days")
+            : "Your activity will appear here."}
         </p>
       </div>
       <Bars items={items} today={home.date} />
@@ -113,20 +118,20 @@ export function Progress({
   const attempts = data?.ratings.reduce((n, d) => n + d.n, 0) || 0;
   const info = [
     {
-      label: "Revisões hoje",
+      label: "Reviews today",
       value: home.today,
       icon: CalendarCheck2,
       color: "mint",
     },
-    { label: "Dias seguidos", value: home.streak, icon: Flame, color: "peach" },
+    { label: "Days in a row", value: home.streak, icon: Flame, color: "peach" },
     {
-      label: "Revisões em 30 dias",
+      label: "Reviews in 30 days",
       value: total,
       icon: TrendingUp,
       color: "lilac",
     },
     {
-      label: "Lembrei em 30 dias",
+      label: "Recall in 30 days",
       value: total ? Math.round((100 * correct) / total) + "%" : "—",
       icon: CheckCheck,
       color: "sky",
@@ -135,8 +140,8 @@ export function Progress({
   return (
     <>
       <div className="page-title">
-        <h1>Progresso</h1>
-        <p>Acompanhe seu ritmo e planeje as próximas revisões.</p>
+        <h1>Progress</h1>
+        <p>Track your study habits and plan upcoming reviews.</p>
       </div>
       <div className="stats">
         {info.map(({ label, value, icon: Icon, color }) => (
@@ -150,11 +155,11 @@ export function Progress({
         ))}
       </div>
       <p className="note">
-        “Lembrei” inclui Difícil, Bom e Fácil. O cálculo considera suas
-        avaliações, inclusive as repetições.
+        Hard, Good and Easy count as recalled. The recall rate includes every
+        rating, even when you review a card more than once.
       </p>
       <div className="section-head">
-        <h2>Últimos 7 dias</h2>
+        <h2>Last 7 days</h2>
       </div>
       <Week home={home} />
       <Warning message={error} retry={retry} />
@@ -164,7 +169,7 @@ export function Progress({
           <div className="split-section">
             <div>
               <div className="section-head">
-                <h2>Próximas revisões</h2>
+                <h2>Upcoming reviews</h2>
               </div>
               <section className="panel chart">
                 <Bars
@@ -175,13 +180,13 @@ export function Progress({
                   }))}
                 />
                 <p className="note">
-                  Cartões com horário futuro, sem contar os novos.
+                  Cards scheduled for later. New cards are excluded.
                 </p>
               </section>
             </div>
             <div>
               <div className="section-head">
-                <h2>Suas avaliações</h2>
+                <h2>Your ratings</h2>
               </div>
               <section className="panel chart">
                 {ratings.map(({ id, name }) => {
@@ -200,12 +205,12 @@ export function Progress({
                     </div>
                   );
                 })}
-                <p className="note">Total desde a primeira revisão.</p>
+                <p className="note">All ratings since your first review.</p>
               </section>
             </div>
           </div>
           <div className="section-head">
-            <h2>Histórico recente</h2>
+            <h2>Recent reviews</h2>
           </div>
           <Warning message={undo.error} />
           <div className="panel rows">
@@ -217,7 +222,7 @@ export function Progress({
                       <MathText text={item.question} />
                     </strong>
                     <small>
-                      {item.title ?? "Cartão removido"} ·{" "}
+                      {item.title ?? "Removed card"} ·{" "}
                       {formatTime(item.reviewed_at, user.timezone)}
                     </small>
                   </div>
@@ -233,19 +238,19 @@ export function Progress({
                           await api("/review/undo", "POST", {
                             review_id: item.id,
                           });
-                          refresh("Última revisão desfeita.");
+                          refresh("Last review undone.");
                         })
                       }
                     >
                       <RotateCcw size={16} />
-                      Desfazer
+                      Undo
                     </button>
                   )}
                 </article>
               ))
             ) : (
               <p className="empty">
-                Avalie um cartão para ver a primeira revisão aqui.
+                Rate a card to see your first review here.
               </p>
             )}
           </div>

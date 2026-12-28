@@ -66,9 +66,7 @@ export function DeckForm({
   const { run, error, busy } = useAction();
   return (
     <Modal
-      title={
-        deleting ? "Excluir baralho?" : deck ? "Editar baralho" : "Novo baralho"
-      }
+      title={deleting ? "Delete deck?" : deck ? "Edit deck" : "New deck"}
       close={close}
     >
       <form
@@ -90,10 +88,10 @@ export function DeckForm({
             }
             refresh(
               deleting
-                ? "Baralho excluído."
+                ? "Deck deleted."
                 : deck
-                  ? "Baralho atualizado."
-                  : "Baralho criado.",
+                  ? "Deck updated."
+                  : "Deck created.",
             );
             close();
           });
@@ -102,29 +100,28 @@ export function DeckForm({
         {deleting && deck ? (
           <>
             <p>
-              “{deck.title}” e {count(deck.total, "cartão", "cartões")} sairão
-              da biblioteca. Fontes e sugestões vinculadas ao baralho serão
-              removidas do Memoraize.
+              “{deck.title}” and {count(deck.total, "card", "cards")} will leave
+              your library. Memoraize will also remove the sources and
+              suggestions linked to this deck.
             </p>
             <p className="note">
-              Seu histórico de revisões e as páginas originais do Notion serão
-              preservados.
+              Your review history and original Notion pages will stay intact.
             </p>
           </>
         ) : (
           <>
             <label>
-              Nome do baralho
+              Deck name
               <input
                 defaultValue={deck?.title}
                 name="title"
                 maxLength={80}
                 required
-                placeholder="Ex. Estatística"
+                placeholder="e.g. Statistics"
               />
             </label>
             <fieldset>
-              <legend>Cor e ícone</legend>
+              <legend>Color and icon</legend>
               <div className="colors">
                 {(Object.keys(colorLabels) as Color[]).map((c) => (
                   <button
@@ -147,12 +144,12 @@ export function DeckForm({
                 onClick={() => setDeleting(true)}
               >
                 <Trash2 size={17} />
-                Excluir baralho
+                Delete deck
               </button>
             )}
             {deck && !canDelete && (
               <p className="note">
-                Crie outro baralho para poder excluir este.
+                Create another deck before deleting this one.
               </p>
             )}
           </>
@@ -162,7 +159,7 @@ export function DeckForm({
           close={close}
           danger={deleting}
           label={
-            deleting ? "Excluir com cartões" : deck ? "Salvar" : "Criar baralho"
+            deleting ? "Delete deck and cards" : deck ? "Save" : "Create deck"
           }
           busy={busy}
         />
@@ -195,19 +192,17 @@ export function CardForm({
       });
       refresh(
         status === "removed"
-          ? "Cartão removido."
+          ? "Card removed."
           : status === "active"
-            ? "Cartão reativado."
-            : "Cartão pausado.",
+            ? "Card resumed."
+            : "Card paused.",
       );
       close();
     });
   }
   return (
     <Modal
-      title={
-        deleting ? "Remover cartão?" : card ? "Editar cartão" : "Novo cartão"
-      }
+      title={deleting ? "Remove card?" : card ? "Edit card" : "New card"}
       close={close}
     >
       {deleting && card ? (
@@ -219,11 +214,11 @@ export function CardForm({
           }}
         >
           <p>
-            “<MathText text={card.question} />” vai sair da biblioteca e da fila
-            de revisão. O histórico de estudo será preservado.
+            “<MathText text={card.question} />” will be removed from your
+            library and review queue. Your review history will stay intact.
           </p>
           <Warning message={error} />
-          <FormButtons close={close} label="Remover" danger busy={busy} />
+          <FormButtons close={close} label="Remove" danger busy={busy} />
         </form>
       ) : (
         <form
@@ -242,7 +237,7 @@ export function CardForm({
                 card ? "PUT" : "POST",
                 values,
               );
-              refresh(card ? "Cartão atualizado." : "Cartão criado.");
+              refresh(card ? "Card updated." : "Card created.");
               close();
             });
           }}
@@ -259,7 +254,7 @@ export function CardForm({
               {card.due_at && (
                 <label className="checkbox">
                   <input type="checkbox" name="reset" />
-                  Reiniciar os intervalos se o conceito mudou
+                  Reset intervals if the concept has changed
                 </label>
               )}
               <div className="between">
@@ -274,12 +269,12 @@ export function CardForm({
                   {card.status === "active" ? (
                     <>
                       <Pause size={16} />
-                      Pausar cartão
+                      Pause card
                     </>
                   ) : (
                     <>
                       <Play size={16} />
-                      Reativar cartão
+                      Resume card
                     </>
                   )}
                 </button>
@@ -289,7 +284,7 @@ export function CardForm({
                   onClick={() => setDeleting(true)}
                 >
                   <Trash2 size={16} />
-                  Remover
+                  Remove
                 </button>
               </div>
             </>
@@ -297,7 +292,7 @@ export function CardForm({
           <Warning message={error} />
           <FormButtons
             close={close}
-            label={card ? "Salvar alterações" : "Criar cartão"}
+            label={card ? "Save changes" : "Create card"}
             busy={busy}
           />
         </form>
@@ -307,9 +302,9 @@ export function CardForm({
 }
 
 const recallGroups = [
-  { key: "remembered", label: "Lembrei", color: "mint" },
-  { key: "forgotten", label: "Não lembrei", color: "peach" },
-  { key: "unseen", label: "Não vistos", color: "gray" },
+  { key: "remembered", label: "Recalled", color: "mint" },
+  { key: "forgotten", label: "Forgotten", color: "peach" },
+  { key: "unseen", label: "Unseen", color: "gray" },
 ] as const;
 type Recall = (typeof recallGroups)[number]["key"];
 
@@ -341,13 +336,13 @@ function Pagination({
   return (
     <div className="between pagination">
       <small aria-live="polite">
-        {first === last ? first : first + "–" + last} de {total}
+        {first === last ? first : first + "–" + last} of {total}
       </small>
       {total > size && (
         <div className="actions">
           <button
             className="secondary icon"
-            aria-label="Página anterior"
+            aria-label="Previous page"
             disabled={!page || loading}
             onClick={() => setPage(page - 1)}
           >
@@ -355,7 +350,7 @@ function Pagination({
           </button>
           <button
             className="secondary icon"
-            aria-label="Próxima página"
+            aria-label="Next page"
             disabled={last >= total || loading}
             onClick={() => setPage(page + 1)}
           >
@@ -392,7 +387,7 @@ function CardHistory({
   );
   const total = data?.[0]?.total ?? 0;
   return (
-    <Modal title="Histórico de avaliações" close={close}>
+    <Modal title="Rating history" close={close}>
       <strong>
         <MathText text={card.question} />
       </strong>
@@ -401,17 +396,17 @@ function CardHistory({
       {data &&
         (total ? (
           <div className="card-history">
-            <small>{count(total, "avaliação", "avaliações")}</small>
+            <small>{count(total, "rating", "ratings")}</small>
             {!card.last_rating && (
               <p className="note">
-                Avaliações anteriores ao reinício dos intervalos.
+                These ratings are from before the intervals were reset.
               </p>
             )}
             <ol>
               {data.map((review) => (
                 <li key={review.id} className="between">
                   <time dateTime={review.reviewed_at}>
-                    {new Date(review.reviewed_at).toLocaleString("pt-BR", {
+                    {new Date(review.reviewed_at).toLocaleString("en-US", {
                       timeZone: timezone,
                       dateStyle: "short",
                       timeStyle: "short",
@@ -432,22 +427,22 @@ function CardHistory({
             )}
           </div>
         ) : (
-          <p>Ainda sem avaliação.</p>
+          <p>No ratings yet.</p>
         ))}
       {card.status === "paused" ? (
-        <p>Cartão pausado.</p>
+        <p>Card paused.</p>
       ) : (
         card.due_at && (
-          <p>Revisão marcada para {formatTime(card.due_at, timezone)}.</p>
+          <p>Next review scheduled for {formatTime(card.due_at, timezone)}.</p>
         )
       )}
       <div className="actions right">
         <button className="plain compact" onClick={close}>
-          Voltar à lista
+          Back to list
         </button>
         <button className="secondary compact" onClick={edit}>
           <Pencil size={16} />
-          Editar cartão
+          Edit card
         </button>
       </div>
     </Modal>
@@ -551,9 +546,7 @@ export function Library({
       });
       setConfirm(false);
       setSelection(null);
-      refreshHome(
-        count(result.removed, "cartão removido.", "cartões removidos."),
-      );
+      refreshHome(count(result.removed, "card removed.", "cards removed."));
     });
   }
   useEffect(() => {
@@ -563,19 +556,19 @@ export function Library({
     <>
       <div className="page-title between">
         <div>
-          <h1>Biblioteca</h1>
+          <h1>Library</h1>
           <p>
-            {count(home.decks.length, "baralho", "baralhos")} ·{" "}
+            {count(home.decks.length, "deck", "decks")} ·{" "}
             {count(
               home.decks.reduce((n, d) => n + d.total, 0),
-              "cartão",
-              "cartões",
+              "card",
+              "cards",
             )}
           </p>
         </div>
         <button className="secondary" onClick={() => edit({ type: "deck" })}>
           <FolderPlus size={18} />
-          Novo baralho
+          New deck
         </button>
       </div>
       {home.decks.length > 1 && (
@@ -585,7 +578,7 @@ export function Library({
             href="#/library"
             aria-current={!selected ? "page" : undefined}
           >
-            Todos
+            All
           </a>
           {home.decks.map((d) => (
             <a
@@ -601,10 +594,7 @@ export function Library({
           ))}
         </div>
       )}
-      <section
-        className="panel recall-summary"
-        aria-label="Resumo de avaliações"
-      >
+      <section className="panel recall-summary" aria-label="Recall summary">
         <div className="between deck-heading">
           <div className="inline">
             {deck ? (
@@ -615,20 +605,20 @@ export function Library({
               </span>
             )}
             <div>
-              <h2>{deck ? deck.title : "Todos os baralhos"}</h2>
+              <h2>{deck ? deck.title : "All decks"}</h2>
               {!!cardCount && (
                 <small>
                   <b>
-                    {seen} de {cardCount}
+                    {seen} of {cardCount}
                   </b>{" "}
-                  {cardCount === 1 ? "cartão visto" : "cartões vistos"}
+                  {cardCount === 1 ? "card seen" : "cards seen"}
                 </small>
               )}
             </div>
             {deck && (
               <button
                 className="icon plain"
-                aria-label="Editar baralho"
+                aria-label="Edit deck"
                 onClick={() => edit({ type: "deck", deck })}
               >
                 <Pencil />
@@ -638,7 +628,7 @@ export function Library({
           {total > 0 && (
             <button className="primary" onClick={() => start(deck?.id ?? null)}>
               <Play size={16} fill="currentColor" />
-              Revisar {total}
+              Review {total}
             </button>
           )}
         </div>
@@ -660,7 +650,7 @@ export function Library({
             <div
               className="recall-filters"
               role="group"
-              aria-label="Filtrar pela última avaliação"
+              aria-label="Filter by latest rating"
             >
               {recallGroups.map(({ key, label, color }) => (
                 <button
@@ -684,27 +674,27 @@ export function Library({
         <label className="search">
           <Search size={19} />
           <input
-            aria-label="Pesquisar cartões"
+            aria-label="Search cards"
             type="search"
-            placeholder="Buscar cartões"
+            placeholder="Search cards"
             value={search}
             maxLength={180}
             onChange={(e) => setSearch(e.target.value)}
           />
         </label>
         <select
-          aria-label="Filtrar por estado"
+          aria-label="Filter by status"
           value={status}
           onChange={(e) => {
             setPage(0);
             setStatus(e.target.value);
           }}
         >
-          <option value="">Por estado</option>
-          <option value="due">Para revisar</option>
-          <option value="new">Novos</option>
-          <option value="active">Ativos</option>
-          <option value="paused">Pausados</option>
+          <option value="">All statuses</option>
+          <option value="due">Due</option>
+          <option value="new">New</option>
+          <option value="active">Active</option>
+          <option value="paused">Paused</option>
         </select>
       </div>
       <Warning message={error} retry={refresh} />
@@ -723,14 +713,14 @@ export function Library({
                   }
                   onChange={(e) => choose(data!, e.target.checked)}
                 />
-                Selecionar nesta página
+                Select this page
               </label>
               <div className="actions">
                 <button
                   className="plain compact"
                   onClick={() => setSelection(null)}
                 >
-                  Cancelar seleção
+                  Cancel selection
                 </button>
                 <button
                   className="secondary red compact"
@@ -741,7 +731,7 @@ export function Library({
                   }}
                 >
                   <Trash2 size={16} />
-                  Remover ({selectedCount})
+                  Remove ({selectedCount})
                 </button>
               </div>
             </>
@@ -749,22 +739,22 @@ export function Library({
             <>
               <div className="inline">
                 <h3 aria-live="polite">
-                  {activeGroup?.label ?? "Última avaliação"}
+                  {activeGroup?.label ?? "Latest rating"}
                 </h3>
                 {recall && (
                   <button className="link" onClick={() => filterRecall("")}>
-                    Limpar filtro
+                    Clear filter
                   </button>
                 )}
               </div>
               {!!data?.length && (
                 <button
                   className="plain compact select-cards"
-                  aria-label="Selecionar cartões"
+                  aria-label="Select cards"
                   onClick={() => setSelection(new Map())}
                 >
                   <SquareCheck size={17} />
-                  <span>Selecionar cartões</span>
+                  <span>Select cards</span>
                 </button>
               )}
             </>
@@ -779,8 +769,8 @@ export function Library({
             <div className="empty">
               <p>
                 {query || status || recall
-                  ? "Nenhum cartão corresponde ao filtro."
-                  : "Este espaço ainda está vazio."}
+                  ? "No cards match your filters."
+                  : "No cards here yet."}
               </p>
               {!query && !status && !recall && (
                 <button
@@ -790,7 +780,7 @@ export function Library({
                   }
                 >
                   <Plus />
-                  Criar um cartão
+                  Create a card
                 </button>
               )}
             </div>
@@ -801,16 +791,16 @@ export function Library({
               const due =
                 card.due_at && Date.parse(card.due_at) <= Date.parse(home.now);
               const label = card.revoked
-                ? "Sem acesso"
+                ? "No access"
                 : card.status === "conflict"
-                  ? "Conflito"
+                  ? "Conflict"
                   : paused
-                    ? "Pausado"
+                    ? "Paused"
                     : !card.due_at
-                      ? "Novo"
+                      ? "New"
                       : due
-                        ? "Revisar"
-                        : "Agendado";
+                        ? "Due"
+                        : "Scheduled";
               const details = (
                 <>
                   <span className="grow">
@@ -827,7 +817,7 @@ export function Library({
                           </time>
                         </>
                       ) : (
-                        "Não visto"
+                        "Unseen"
                       )}
                     </small>
                   </span>
@@ -893,7 +883,7 @@ export function Library({
       )}
       {confirm && selection && (
         <Modal
-          title={"Remover " + count(selectedCount, "cartão?", "cartões?")}
+          title={"Remove " + count(selectedCount, "card?", "cards?")}
           close={() => {
             if (!removal.busy) setConfirm(false);
           }}
@@ -906,8 +896,8 @@ export function Library({
             }}
           >
             <p>
-              Estes cartões sairão da biblioteca e da fila de revisão. Seu
-              histórico será preservado.
+              These cards will be removed from your library and review queue.
+              Your review history will stay intact.
             </p>
             <ul className="selected-cards">
               {Array.from(selection.values(), (card) => (
@@ -926,7 +916,7 @@ export function Library({
             />
             <FormButtons
               close={() => setConfirm(false)}
-              label="Remover selecionados"
+              label="Remove selected cards"
               busy={removal.busy}
               danger
             />
