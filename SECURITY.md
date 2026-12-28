@@ -1,6 +1,6 @@
 # Security
 
-For a suspected vulnerability, use [GitHub's private reporting form](https://github.com/ubiratanfilho/memoraize-oss/security/advisories/new).
+For a suspected vulnerability, use [GitHub's private reporting form](https://github.com/ubiratanfilho/memoraize/security/advisories/new).
 Include the affected version, impact and a minimal reproduction using a
 local installation and fictional data. Do not post sensitive details in
 a public issue or pull request. This project is maintained as time permits.
