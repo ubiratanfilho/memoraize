@@ -3,6 +3,129 @@ from test_study import get_attempt, rate, reveal
 from backend.db import transaction
 
 
+def test_card_summary_and_history_require_login(client):
+    assert client.get("/api/cards/summary").status_code == 401
+    assert client.get("/api/cards/1/reviews").status_code == 401
+
+
+def test_library_uses_one_latest_confirmed_rating_per_card(logged):
+    deck, other, *_ = logged.get("/api/home").json()["decks"]
+    scope = f"deck_id={deck['id']}"
+    summary = f"/api/cards/summary?{scope}"
+    cards = f"/api/cards?{scope}"
+    first = get_attempt(logged, deck["id"])
+    history = f"/api/cards/{first['id']}/reviews"
+    reveal(logged, first["attempt"])
+    assert logged.get(summary).json() == {
+        "remembered": 0,
+        "forgotten": 0,
+        "unseen": deck["total"],
+    }
+    assert logged.get(history).json() == []
+    assert rate(logged, first["attempt"], 1).is_success
+    with transaction() as db:
+        db.execute("UPDATE cards SET due_at=now() WHERE id=%s", (first["id"],))
+    again = get_attempt(logged, deck["id"])
+    assert again["id"] == first["id"]
+    reveal(logged, again["attempt"])
+    review = rate(logged, again["attempt"], 2).json()
+    assert logged.get(summary).json() == {
+        "remembered": 1,
+        "forgotten": 0,
+        "unseen": deck["total"] - 1,
+    }
+    assert logged.get("/api/cards/summary").json()["unseen"] == 11
+    assert (
+        logged.get(f"/api/cards/summary?deck_id={other['id']}").json()["unseen"]
+        == other["total"]
+    )
+    assert logged.get(cards + "&recall=forgotten").json() == []
+    (card,) = logged.get(cards + "&recall=remembered").json()
+    events = logged.get(history).json()
+    assert [event["rating"] for event in events] == [2, 1]
+    assert set(events[0]) == {"id", "rating", "reviewed_at", "total"}
+    assert card["last_rating"] == 2
+    assert card["last_reviewed_at"] == events[0]["reviewed_at"]
+    assert logged.post(
+        "/api/review/undo", json={"review_id": review["review_id"]}
+    ).is_success
+    assert logged.get(summary).json()["forgotten"] == 1
+    (previous,) = logged.get(cards + "&recall=forgotten").json()
+    assert previous["id"] == first["id"]
+    assert previous["last_rating"] == 1
+    assert [event["rating"] for event in logged.get(history).json()] == [1]
+
+
+def test_recall_filters_compose_with_search_state_and_pagination(logged):
+    deck = logged.get("/api/home").json()["decks"][0]
+    for rating in (3, 4):
+        card = get_attempt(logged, deck["id"])
+        reveal(logged, card["attempt"])
+        assert rate(logged, card["attempt"], rating).is_success
+    assert logged.patch(
+        f"/api/cards/{card['id']}",
+        json={"version": card["version"] + 1, "status": "paused"},
+    ).is_success
+    with transaction() as db:
+        db.execute(
+            """INSERT INTO cards(member,deck_id,question,answer)
+            SELECT member,id,'Extra ' || i,'Example' FROM decks, generate_series(1,42) i
+            WHERE id=%s""",
+            (deck["id"],),
+        )
+    scope = f"deck_id={deck['id']}"
+    cards = f"/api/cards?{scope}"
+    assert logged.get(f"/api/cards/summary?{scope}").json() == {
+        "remembered": 2,
+        "forgotten": 0,
+        "unseen": deck["total"] + 40,
+    }
+    (paused,) = logged.get(cards + "&recall=remembered&status=paused").json()
+    assert paused["id"] == card["id"] and paused["last_rating"] == 4
+    assert logged.get(cards + "&recall=remembered&search=Extra").json() == []
+    extra = logged.get(cards + "&recall=unseen&search=Extra&offset=40").json()
+    assert len(extra) == 2 and extra[0]["total"] == 42
+    assert all(
+        c["last_rating"] is None and c["last_reviewed_at"] is None for c in extra
+    )
+
+
+def test_card_history_preserves_pre_reset_reviews_but_excludes_removed_cards(logged):
+    with transaction() as db:
+        db.execute("UPDATE members SET review_limit=10")
+    card = get_attempt(logged)
+    path = f"/api/cards/{card['id']}"
+    for i in range(9):
+        if i:
+            with transaction() as db:
+                db.execute("UPDATE cards SET due_at=now() WHERE id=%s", (card["id"],))
+            card = get_attempt(logged)
+        reveal(logged, card["attempt"])
+        assert rate(logged, card["attempt"], 1).is_success
+    result = logged.put(
+        path,
+        json={
+            "deck_id": card["deck_id"],
+            "question": "New concept?",
+            "answer": "Yes",
+            "version": card["version"] + 1,
+            "reset": True,
+        },
+    ).json()
+    assert logged.get("/api/cards/summary").json()["unseen"] == 12
+    (reset,) = logged.get("/api/cards?recall=unseen&search=New%20concept").json()
+    assert reset["last_rating"] is None
+    recent = logged.get(path + "/reviews").json()
+    assert len(recent) == 8 and recent[0]["total"] == 9
+    (oldest,) = logged.get(path + "/reviews?offset=8").json()
+    assert oldest["id"] < recent[-1]["id"]
+    assert logged.patch(
+        path, json={"version": result["version"], "status": "removed"}
+    ).is_success
+    assert logged.get(path + "/reviews").json() == []
+    assert logged.get("/api/cards/summary").json()["unseen"] == 11
+
+
 def test_deleting_deck_preserves_history_and_cards_in_other_decks(logged):
     original, other, *_ = logged.get("/api/home").json()["decks"]
     deck, destination = original["id"], other["id"]

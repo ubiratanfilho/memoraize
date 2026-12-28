@@ -1,14 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   Check,
   ChevronRight,
   FolderPlus,
+  LibraryBig,
   Pause,
   Pencil,
   Play,
   Plus,
+  RotateCcw,
   Search,
   SquareCheck,
   Trash2,
@@ -17,10 +19,12 @@ import {
   api,
   count,
   formatTime,
+  ratings,
   type Card,
   type Color,
   type Deck,
   type Home,
+  type Rating,
   type Refresh,
   type Start,
   type User,
@@ -302,6 +306,154 @@ export function CardForm({
   );
 }
 
+const recallGroups = [
+  { key: "remembered", label: "Lembrei", color: "mint" },
+  { key: "forgotten", label: "Não lembrei", color: "peach" },
+  { key: "unseen", label: "Não vistos", color: "gray" },
+] as const;
+type Recall = (typeof recallGroups)[number]["key"];
+
+function RatingLabel({ rating }: { rating: Rating }) {
+  const Icon = rating === 1 ? RotateCcw : Check;
+  return (
+    <b className={"rating-label " + (rating === 1 ? "peach" : "mint")}>
+      <Icon size={15} />
+      {ratings[rating - 1].name}
+    </b>
+  );
+}
+
+function Pagination({
+  page,
+  setPage,
+  size,
+  total,
+  loading,
+}: {
+  page: number;
+  setPage: (page: number) => void;
+  size: number;
+  total: number;
+  loading: boolean;
+}) {
+  const first = page * size + 1;
+  const last = Math.min(total, (page + 1) * size);
+  return (
+    <div className="between pagination">
+      <small aria-live="polite">
+        {first === last ? first : first + "–" + last} de {total}
+      </small>
+      {total > size && (
+        <div className="actions">
+          <button
+            className="secondary icon"
+            aria-label="Página anterior"
+            disabled={!page || loading}
+            onClick={() => setPage(page - 1)}
+          >
+            <ArrowLeft />
+          </button>
+          <button
+            className="secondary icon"
+            aria-label="Próxima página"
+            disabled={last >= total || loading}
+            onClick={() => setPage(page + 1)}
+          >
+            <ArrowRight />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type Review = {
+  id: number;
+  rating: Rating;
+  reviewed_at: string;
+  total: number;
+};
+
+function CardHistory({
+  card,
+  timezone,
+  close,
+  edit,
+}: {
+  card: Card;
+  timezone: string;
+  close: () => void;
+  edit: () => void;
+}) {
+  const [page, setPage] = useState(0);
+  const size = 8;
+  const { data, error, refresh, loading } = useResource<Review[]>(
+    "/cards/" + card.id + "/reviews?offset=" + page * size,
+  );
+  const total = data?.[0]?.total ?? 0;
+  return (
+    <Modal title="Histórico de avaliações" close={close}>
+      <strong>
+        <MathText text={card.question} />
+      </strong>
+      <Warning message={error} retry={refresh} />
+      {!data && !error && <Loading />}
+      {data &&
+        (total ? (
+          <div className="card-history">
+            <small>{count(total, "avaliação", "avaliações")}</small>
+            {!card.last_rating && (
+              <p className="note">
+                Avaliações anteriores ao reinício dos intervalos.
+              </p>
+            )}
+            <ol>
+              {data.map((review) => (
+                <li key={review.id} className="between">
+                  <time dateTime={review.reviewed_at}>
+                    {new Date(review.reviewed_at).toLocaleString("pt-BR", {
+                      timeZone: timezone,
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    })}
+                  </time>
+                  <RatingLabel rating={review.rating} />
+                </li>
+              ))}
+            </ol>
+            {total > size && (
+              <Pagination
+                page={page}
+                setPage={setPage}
+                size={size}
+                total={total}
+                loading={loading}
+              />
+            )}
+          </div>
+        ) : (
+          <p>Ainda sem avaliação.</p>
+        ))}
+      {card.status === "paused" ? (
+        <p>Cartão pausado.</p>
+      ) : (
+        card.due_at && (
+          <p>Revisão marcada para {formatTime(card.due_at, timezone)}.</p>
+        )
+      )}
+      <div className="actions right">
+        <button className="plain compact" onClick={close}>
+          Voltar à lista
+        </button>
+        <button className="secondary compact" onClick={edit}>
+          <Pencil size={16} />
+          Editar cartão
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 export function Library({
   home,
   user,
@@ -322,24 +474,51 @@ export function Library({
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
+  const [recall, setRecall] = useState<Recall | "">("");
+  const [history, setHistory] = useState<Card>();
   const [page, setPage] = useState(0);
   const [selection, setSelection] = useState<Map<number, Card> | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const selectedDeck = useRef<HTMLAnchorElement>(null);
   const removal = useAction();
   useEffect(() => {
+    if (search.trim() === query) return;
     const timer = setTimeout(() => {
       setQuery(search.trim());
       setPage(0);
     }, 200);
     return () => clearTimeout(timer);
-  }, [search]);
-  const deck = home.decks.find((d) => d.id === initial);
+  }, [search, query]);
+  const deck =
+    home.decks.length === 1
+      ? home.decks[0]
+      : home.decks.find((d) => d.id === initial);
   const selected = deck?.id || 0;
+  useEffect(() => {
+    selectedDeck.current?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+    });
+  }, [selected]);
   const total = totalDue(deck ? [deck] : home.decks, home).total;
+  const summary = useResource<Record<Recall, number>>(
+    "/cards/summary" + (deck ? "?deck_id=" + deck.id : ""),
+    revision,
+  );
+  const counts = summary.data;
+  const seen = counts ? counts.remembered + counts.forgotten : 0;
+  const cardCount = counts && seen + counts.unseen;
+  const activeGroup = recallGroups.find((group) => group.key === recall);
+  function filterRecall(value: Recall | "") {
+    setRecall(value === recall ? "" : value);
+    setPage(0);
+  }
+  const size = 40;
   const params = new URLSearchParams({
-    offset: String(page * 40),
+    offset: String(page * size),
     search: query,
     status,
+    recall,
   });
   if (selected) params.set("deck_id", String(selected));
   const { data, loading, error, refresh } = useResource<Card[]>(
@@ -399,49 +578,115 @@ export function Library({
           Novo baralho
         </button>
       </div>
-      <div className="filters horizontal">
-        <a className={!selected ? "pill selected" : "pill"} href="#/library">
-          Todos
-        </a>
-        {home.decks.map((d) => (
+      {home.decks.length > 1 && (
+        <div className="filters horizontal">
           <a
-            href={"#/library?deck=" + d.id}
-            className={selected === d.id ? "pill selected" : "pill"}
-            key={d.id}
+            className={!selected ? "pill selected" : "pill"}
+            href="#/library"
+            aria-current={!selected ? "page" : undefined}
           >
-            <i className={"dot " + d.color} />
-            {d.title}
+            Todos
           </a>
-        ))}
-      </div>
-      {deck && (
+          {home.decks.map((d) => (
+            <a
+              href={"#/library?deck=" + d.id}
+              className={selected === d.id ? "pill selected" : "pill"}
+              ref={selected === d.id ? selectedDeck : null}
+              aria-current={selected === d.id ? "page" : undefined}
+              key={d.id}
+            >
+              <i className={"dot " + d.color} />
+              {d.title}
+            </a>
+          ))}
+        </div>
+      )}
+      <section
+        className="panel recall-summary"
+        aria-label="Resumo de avaliações"
+      >
         <div className="between deck-heading">
           <div className="inline">
-            <DeckIcon color={deck.color} />
-            <h2>{deck.title}</h2>
-            <button
-              className="icon plain"
-              aria-label="Editar baralho"
-              onClick={() => edit({ type: "deck", deck })}
-            >
-              <Pencil />
-            </button>
+            {deck ? (
+              <DeckIcon color={deck.color} />
+            ) : (
+              <span className="deck-icon sky">
+                <LibraryBig size={22} />
+              </span>
+            )}
+            <div>
+              <h2>{deck ? deck.title : "Todos os baralhos"}</h2>
+              {!!cardCount && (
+                <small>
+                  <b>
+                    {seen} de {cardCount}
+                  </b>{" "}
+                  {cardCount === 1 ? "cartão visto" : "cartões vistos"}
+                </small>
+              )}
+            </div>
+            {deck && (
+              <button
+                className="icon plain"
+                aria-label="Editar baralho"
+                onClick={() => edit({ type: "deck", deck })}
+              >
+                <Pencil />
+              </button>
+            )}
           </div>
           {total > 0 && (
-            <button className="primary" onClick={() => start(selected)}>
+            <button className="primary" onClick={() => start(deck?.id ?? null)}>
               <Play size={16} fill="currentColor" />
               Revisar {total}
             </button>
           )}
         </div>
-      )}
+        <Warning message={summary.error} retry={summary.refresh} />
+        {counts && !!cardCount && (
+          <>
+            <div className="recall-bar" aria-hidden="true">
+              {recallGroups.map(
+                ({ key, color }) =>
+                  counts[key] > 0 && (
+                    <span
+                      key={key}
+                      className={color}
+                      style={{ flex: counts[key] }}
+                    />
+                  ),
+              )}
+            </div>
+            <div
+              className="recall-filters"
+              role="group"
+              aria-label="Filtrar pela última avaliação"
+            >
+              {recallGroups.map(({ key, label, color }) => (
+                <button
+                  key={key}
+                  className={color}
+                  aria-pressed={recall === key}
+                  onClick={() => filterRecall(key)}
+                >
+                  <b>
+                    <i className="dot" />
+                    {counts[key]}
+                  </b>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </section>
       <div className="library-filters">
         <label className="search">
           <Search size={19} />
           <input
             aria-label="Pesquisar cartões"
             type="search"
-            placeholder="Buscar pergunta ou resposta"
+            placeholder="Buscar cartões"
             value={search}
             maxLength={180}
             onChange={(e) => setSearch(e.target.value)}
@@ -455,7 +700,7 @@ export function Library({
             setStatus(e.target.value);
           }}
         >
-          <option value="">Todos os estados</option>
+          <option value="">Por estado</option>
           <option value="due">Para revisar</option>
           <option value="new">Novos</option>
           <option value="active">Ativos</option>
@@ -463,7 +708,7 @@ export function Library({
         </select>
       </div>
       <Warning message={error} retry={refresh} />
-      {(selection || !!data?.length) && (
+      {(selection || !!data?.length || recall) && (
         <div className="between card-selection">
           {selection ? (
             <>
@@ -501,13 +746,28 @@ export function Library({
               </div>
             </>
           ) : (
-            <button
-              className="plain compact"
-              onClick={() => setSelection(new Map())}
-            >
-              <SquareCheck size={17} />
-              Selecionar cartões
-            </button>
+            <>
+              <div className="inline">
+                <h3 aria-live="polite">
+                  {activeGroup?.label ?? "Última avaliação"}
+                </h3>
+                {recall && (
+                  <button className="link" onClick={() => filterRecall("")}>
+                    Limpar filtro
+                  </button>
+                )}
+              </div>
+              {!!data?.length && (
+                <button
+                  className="plain compact select-cards"
+                  aria-label="Selecionar cartões"
+                  onClick={() => setSelection(new Map())}
+                >
+                  <SquareCheck size={17} />
+                  <span>Selecionar cartões</span>
+                </button>
+              )}
+            </>
           )}
         </div>
       )}
@@ -518,11 +778,11 @@ export function Library({
           ) : !data.length ? (
             <div className="empty">
               <p>
-                {query || status
+                {query || status || recall
                   ? "Nenhum cartão corresponde ao filtro."
                   : "Este espaço ainda está vazio."}
               </p>
-              {!query && !status && (
+              {!query && !status && !recall && (
                 <button
                   className="link"
                   onClick={() =>
@@ -557,11 +817,18 @@ export function Library({
                     <strong>
                       <MathText text={card.question} />
                     </strong>
-                    <small>
-                      {owner?.title}
-                      {!paused &&
-                        card.due_at &&
-                        " · " + formatTime(card.due_at, user.timezone)}
+                    <small className="last-review">
+                      {!deck && owner && <span>{owner.title} · </span>}
+                      {card.last_rating && card.last_reviewed_at ? (
+                        <>
+                          <RatingLabel rating={card.last_rating} />
+                          <time dateTime={card.last_reviewed_at}>
+                            · {formatTime(card.last_reviewed_at, user.timezone)}
+                          </time>
+                        </>
+                      ) : (
+                        "Não visto"
+                      )}
                     </small>
                   </span>
                   <span
@@ -601,7 +868,7 @@ export function Library({
                     if (card.status === "conflict" || card.revoked)
                       window.location.hash =
                         "/sources?tab=" + (card.revoked ? "sources" : "drafts");
-                    else edit({ type: "card", card, deck: card.deck_id });
+                    else setHistory(card);
                   }}
                 >
                   {owner && <DeckIcon color={owner.color} />}
@@ -612,6 +879,17 @@ export function Library({
             })
           )}
         </div>
+      )}
+      {history && (
+        <CardHistory
+          card={history}
+          timezone={user.timezone}
+          close={() => setHistory(undefined)}
+          edit={() => {
+            setHistory(undefined);
+            edit({ type: "card", card: history, deck: history.deck_id });
+          }}
+        />
       )}
       {confirm && selection && (
         <Modal
@@ -643,7 +921,7 @@ export function Library({
               retry={() => {
                 setConfirm(false);
                 setSelection(new Map());
-                refresh();
+                refreshHome();
               }}
             />
             <FormButtons
@@ -656,31 +934,13 @@ export function Library({
         </Modal>
       )}
       {n > 0 && (
-        <div className="between pagination">
-          <small>
-            {page * 40 + 1}–{Math.min(n, page * 40 + 40)} de {n}
-          </small>
-          {n > 40 && (
-            <div className="actions">
-              <button
-                className="secondary icon"
-                aria-label="Página anterior"
-                disabled={!page || loading}
-                onClick={() => setPage(page - 1)}
-              >
-                <ArrowLeft />
-              </button>
-              <button
-                className="secondary icon"
-                aria-label="Próxima página"
-                disabled={(page + 1) * 40 >= n || loading}
-                onClick={() => setPage(page + 1)}
-              >
-                <ArrowRight />
-              </button>
-            </div>
-          )}
-        </div>
+        <Pagination
+          page={page}
+          setPage={setPage}
+          size={size}
+          total={n}
+          loading={loading}
+        />
       )}
     </>
   );

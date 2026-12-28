@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException, Query
 
 from backend.auth import Member, User
@@ -113,28 +115,70 @@ def delete_deck(deck_id: int, user: User, contents: bool = False):
     return {"ok": True}
 
 
+# A reset clears the current schedule but preserves earlier reviews in the history.
+LIBRARY_CARDS = """
+    FROM cards c
+    LEFT JOIN sources s ON s.id=c.source_id
+    LEFT JOIN LATERAL (
+        SELECT r.rating,r.reviewed_at FROM reviews r
+        WHERE c.memory IS NOT NULL AND r.card_id=c.id AND r.member=c.member
+        AND r.undone_at IS NULL ORDER BY r.id DESC LIMIT 1
+    ) latest ON true
+    WHERE c.member=%s AND c.status NOT IN ('removed','replaced')
+    AND (%s::int IS NULL OR c.deck_id=%s)
+"""
+
+
+@router.get("/cards/summary")
+def card_summary(user: User, deck_id: int | None = None):
+    return user.db.execute(
+        f"""SELECT count(*) FILTER (WHERE latest.rating>1) AS remembered,
+        count(*) FILTER (WHERE latest.rating=1) AS forgotten,
+        count(*) FILTER (WHERE latest.rating IS NULL) AS unseen
+        {LIBRARY_CARDS}""",
+        (user.id, deck_id, deck_id),
+    ).fetchone()
+
+
 @router.get("/cards")
 def list_cards(
     user: User,
     deck_id: int | None = None,
     search: str = Query(default="", max_length=180),
     status: str = "",
+    recall: Literal["", "remembered", "forgotten", "unseen"] = "",
     offset: int = Query(default=0, ge=0),
 ):
     return user.db.execute(
-        """SELECT c.id,c.question,c.answer,c.status,c.criteria,c.visual,c.deck_id,c.due_at,
+        f"""SELECT c.id,c.question,c.answer,c.status,c.criteria,c.visual,c.deck_id,c.due_at,
         c.version,c.source_url,c.excerpt,s.title AS source_title,
+        latest.rating AS last_rating,latest.reviewed_at AS last_reviewed_at,
         s.status='revoked' AS revoked, count(*) OVER() AS total
-        FROM cards c LEFT JOIN sources s ON s.id=c.source_id
-        WHERE c.member=%s AND c.status NOT IN ('removed','replaced')
-        AND (%s::int IS NULL OR c.deck_id=%s)
+        {LIBRARY_CARDS}
+        AND (CASE %s WHEN 'remembered' THEN latest.rating>1
+            WHEN 'forgotten' THEN latest.rating=1
+            WHEN 'unseen' THEN latest.rating IS NULL ELSE true END)
         AND (strpos(lower(c.question || ' ' || c.answer),lower(%s))>0)
         AND (CASE %s WHEN 'new' THEN c.memory IS NULL AND c.status='active' AND s.status IS DISTINCT FROM 'revoked'
             WHEN 'due' THEN c.due_at<=now() AND c.status='active' AND s.status IS DISTINCT FROM 'revoked'
             WHEN 'paused' THEN c.status IN ('paused','conflict') OR s.status='revoked'
             WHEN 'active' THEN c.status='active' AND s.status IS DISTINCT FROM 'revoked' ELSE true END)
-        ORDER BY c.created_at DESC,c.id DESC LIMIT 40 OFFSET %s""",
-        (user.id, deck_id, deck_id, search.strip(), status, offset),
+        ORDER BY latest.reviewed_at DESC NULLS LAST,c.created_at DESC,c.id DESC
+        LIMIT 40 OFFSET %s""",
+        (user.id, deck_id, deck_id, recall, search.strip(), status, offset),
+    ).fetchall()
+
+
+@router.get("/cards/{card_id}/reviews")
+def card_reviews(user: User, card_id: int, offset: int = Query(default=0, ge=0)):
+    return user.db.execute(
+        """SELECT r.id,r.rating,r.reviewed_at,count(*) OVER() AS total
+        FROM reviews r JOIN cards c ON c.id=r.card_id AND c.member=r.member
+        LEFT JOIN sources s ON s.id=c.source_id
+        WHERE r.member=%s AND r.card_id=%s AND r.undone_at IS NULL
+        AND c.status IN ('active','paused') AND s.status IS DISTINCT FROM 'revoked'
+        ORDER BY r.id DESC LIMIT 8 OFFSET %s""",
+        (user.id, card_id, offset),
     ).fetchall()
 
 
