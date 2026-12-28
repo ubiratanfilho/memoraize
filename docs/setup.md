@@ -261,6 +261,15 @@ application tables and sequence usage. It does not need DDL permissions.
 Keep migration history under the owner role. Provision grants explicitly
 when adding a new table.
 
+Connect your repository in the Vercel project's Git settings. Set
+`main` as the production branch and keep Git Fork Protection enabled.
+[`vercel.json`](../vercel.json) enables automatic deployments only from
+`main`. After testing locally, merge the pull request to deploy. If you
+use a different production branch, update both settings.
+
+For a manual deployment from a clean checkout of the production branch,
+run the following commands.
+
 ```sh
 git status --short --branch
 npm run build

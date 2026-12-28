@@ -43,8 +43,8 @@ Use Docker with the Compose plugin, a POSIX shell and OpenSSL. No Notion
 account or OpenAI key is needed to try all 12 sample cards.
 
 ```sh
-git clone https://github.com/ubiratanfilho/memoraize-oss.git
-cd memoraize-oss
+git clone https://github.com/ubiratanfilho/memoraize.git
+cd memoraize
 ./start.sh
 cat .env.docker/invitation
 ```
