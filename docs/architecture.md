@@ -1,0 +1,205 @@
+# Architecture for the first release
+
+Start a ten-card session on a phone, pause after the fifth answer and
+open the app on a laptop. The laptop should see five confirmed reviews.
+A retry from the phone must leave the count at five.
+
+[Stack](stack.md) · [Delivery plan](roadmap.md) · [Card generation](flashcards.md)
+
+## Where state lives
+
+```mermaid
+flowchart TB
+    Web["Phone or laptop · React PWA"] -->|Same origin| API["FastAPI"]
+    API -->|One recorded answer| Transcribe["GPT-Transcribe"]
+    API -->|Account, cards, reviews and proposals| DB[("PostgreSQL")]
+    API -->|Read authorized pages| Source["Notion"]
+    API -->|Grade the current attempt| AI["OpenAI Responses API"]
+    API -->|Draft from one confirmed source and optional images| AI
+    API -->|Compute intervals| FSRS["py-fsrs"]
+```
+
+The API authenticates the learner and scopes each query to the account.
+The web client caches static assets only. Credentials stay on the server.
+Notion authorization is separate from membership. In development and on
+Vercel, the server uses the OpenAI API for generation, grading and
+dictation. Each confirmed generation sends one request for a single source.
+
+### Generation lifecycle
+
+Opening a note, syncing it and inspecting its passages incur no model
+usage. The confirmation form sends the last seen source revision, previous
+generation ID and an explicit choice about images. The server atomically
+changes the ID and records the start time before fetching attachments.
+Concurrent requests and stale confirmations cannot spend the same approval
+twice. A manual retry requires the current ID even after a provider error.
+
+The server resolves selected MCP images, labels them by passage ID, checks
+access again and asks the Responses API for a strict batch with
+`store: false`. The model receives no credentials, file references or tools.
+The app validates the source and generation ID again under a row lock, then
+checks citations, chart constraints and target versions before committing
+the batch. One invalid decision rolls back the whole batch. Only a later
+approval adds cards to the study queue.
+
+The source list shows active requests after a reload. If a function stops
+before it can release its claim, the UI reports the timeout after five
+minutes. A dropped connection or provider timeout can still incur charges.
+The client never automatically repeats a generation request.
+
+### Queue policy
+
+The initial profile uses 90% desired retention, learning steps of 1 and
+10 minutes, a 10-minute relearning step and no random interval adjustment.
+Study due learning cards first, then scheduled reviews in due order and
+finally new cards within the daily new-card limit. The editable daily
+limit on Today defaults to five graded answers, shared across decks
+and devices. The limit resets at midnight in the
+learner's time zone. Each saved rating consumes one slot, including a
+repeat of the same card. Skipping consumes none, and undo restores a slot
+for a rating recorded that day. Cards left in the queue retain their
+scheduled dates. An untouched card is new. Saved review events retain
+the prior state so undo works across requests.
+
+The [Anki reference cases](anki.md) explain what we preserve and where
+the independent implementation can differ. Reopening a desktop collection
+on every request loses native undo and requires copying the whole file.
+Postgres transactions keep the scheduling state, history and version check
+together. Manual study needs a connection to the app server. The microphone
+is optional.
+
+## A review from question to rating
+
+1. **Select.** Select the next eligible card and bind the attempt to its version.
+   Send the question and an attempt ID. Calculate the four FSRS estimates
+   together on reveal and apply the chosen transition at the actual rating time.
+   Withhold the answer and criteria until the learner asks for feedback
+   or reveals the answer.
+2. **Answer.** Type or dictate a draft. The learner can edit the draft
+   before requesting evaluation or reveal the answer without grading.
+3. **Check.** Give one sentence of feedback. Allow the learner to inspect
+   or correct the transcript, dispute the result or skip a bad question.
+   None of these actions writes a review.
+4. **Rate.** Present **Again**, **Hard**, **Good** and **Easy** with the
+   estimated intervals. Only a button press or keyboard shortcut at
+   this stage can record a rating.
+5. **Commit.** Lock the account and verify that the attempt
+   still matches the presented card state. Submit the confirmed rating once.
+   A duplicate request returns the recorded result. A different stale attempt
+   reloads the queue. If a crash leaves the result uncertain, reconcile against
+   the stored review history before retrying. Never replay a rating blindly.
+6. **Continue.** Move on after success. Undo only if this review is still
+   the latest review and its card version still matches. Pause stops microphone capture.
+   Ending the session releases the microphone.
+
+Keep drafts outside the queue until approval. A batch of approvals can
+exceed the daily study limit. The model cannot
+set a due date or infer effort from response time.
+
+## Dictation
+
+The browser requests microphone access only when the learner starts
+dictation. MediaRecorder captures a single clip of up to 90 seconds.
+Stopping sends it to the authenticated same-origin transcription route.
+FastAPI checks the audio type, limits the upload to 3 MB and sends it to
+[GPT-Transcribe](https://developers.openai.com/api/docs/guides/speech-to-text).
+The transcript joins the editable answer. Neither the audio nor the draft
+is stored in the app database. Provider processing policies still apply.
+
+Canceling, pausing, hiding the page or leaving the card releases the
+microphone and discards pending results. A transcript can never trigger a
+command, request evaluation or record a rating.
+
+## Evaluating answers
+
+For the [recall example](../README.md#a-review), check two points.
+Did the learner identify all actual cases as the denominator? Did they
+compute the correct fraction? “80 out of 100” and “four fifths of the actual
+cases” both work. “80%” alone is partial because the question also asks for
+the denominator. If the question asked only for recall, “80%” would earn
+full credit. “80 out of 200 alerts” uses the wrong denominator. A garbled
+number deserves a retry.
+
+Give each proposed card short, checkable criteria and a reference answer.
+Wrap formulas in `\(...\)` or `\[...\]` so the browser can typeset them.
+Use the structured-output approach initially. Keep Jev as a comparison for a later evaluation.
+
+| Candidate | How it works | Where feedback comes from |
+| --- | --- | --- |
+| [Jev](https://typesafe.ai/blog/dont-call-it-a-decision-model) | Judge each required point against a fixed set of labels. | Use the card's approved explanation for any missed point. |
+| LLM with structured output | Evaluate the same criteria and identify the missing or contradicted point. | Generate a short explanation grounded in the source excerpt. |
+
+Both approaches report **correct**, **partial**, **incorrect** or **uncertain**.
+An uncertain result prompts clarification or self-review. A missed essential
+point warrants suggesting **Again**. A correct answer can still feel **Hard**.
+The learner always confirms the final rating.
+
+The [prompts and examples](flashcards.md) use separate requests for
+drafting and grading. Precompute criteria during drafting so a live review
+needs only the current card and the learner's answer. Keep manual review
+available when the API is unavailable or no key has been configured.
+
+Hold out entire concepts when comparing the approaches. Include paraphrases,
+plausible wrong answers, omissions and mixed-language speech. Measure false
+acceptances and false rejections against human labels, how often the model
+abstains, and time to feedback. Score corrected and raw transcripts
+separately to isolate speech errors. Prioritize avoiding false acceptances
+without letting a model win by abstaining on every hard case.
+
+## Source connectors
+
+Keep the first integration in `backend/connectors/notion.py`. The connector
+owns [Notion OAuth](https://developers.notion.com/guides/authorization/overview),
+page selection, block traversal and [webhook delivery](https://developers.notion.com/reference/webhooks-events-delivery).
+Keep card generation, approval and review outside that module.
+
+The handoff is a source reference, a revision, readable text, optional MCP
+image references and a location
+the learner can open. For Notion the location can point to a page block.
+A future Obsidian connector could point to a file and heading. Build only
+the Notion connector now.
+
+1. **Select.** Show which pages and subpages are accessible. Read only
+   selected material. Skip standalone external links and task lists. Treat imported text as study material, never as instructions.
+2. **Propose.** Show each question, essential points and supporting excerpt.
+   Compare against existing cards, flag conflicts and allow batch approval,
+   editing or dismissal. Show passages with approved cards, pending drafts or
+   no explicit link. Passage links alone do not measure conceptual mastery.
+3. **Refresh.** Support manual sync first. Use verified webhooks to fetch the
+   latest content of changed pages. A weekly reconciliation can catch missed
+   events. Synchronization never invokes a model. Replaying a revision must
+   produce zero duplicate proposals or cards.
+4. **Preserve history.** Wording edits keep the existing card. If the essential
+   answer changes, suspend the old version and propose a replacement for
+   approval. If access is revoked, stop fetching and pause affected material
+   until the learner decides what to keep.
+
+## Release checks
+
+| Check | Evidence required |
+| --- | --- |
+| Account and continuity | Sign in on a phone and laptop. Deny unauthenticated and unauthorized access. Complete the five-review handoff above and verify it after a server restart. |
+| Scheduling | Compare the [engine checks](anki.md), race two rating clicks, retry after losing the acknowledgment and undo the last review. Confirm one history entry per accepted rating. |
+| Dictation | Cancel recording by pausing. Resume, transcribe, edit and request feedback. Confirm that only an explicit rating creates a review. |
+| Notion | Import a selected page, exclude an adjacent page, edit one block and deliver its event twice. Verify provenance, deduplication, preserved history and revocation handling. |
+| Generation | Run the [worked example](flashcards.md#one-page-two-decisions). Detect the duplicate, propose one useful new question and preserve the existing review history. |
+| Recovery | Restore the collection and app data in isolation. Confirm the next card, history and links back to the correct sources. |
+
+## Does it help?
+
+The personal test is whether you can explain **more distinct concepts per hour
+of study**, including the time spent making and approving cards. A bigger deck
+alone cannot answer that question.
+
+Randomly split comparable concepts between manual and assisted card creation.
+Give each approach the same total time. After 7 and 30 days, answer new
+questions without hints. Track concepts recalled per hour and overdue reviews.
+Evaluate [grading accuracy](#evaluating-answers) separately.
+A single person's results can guide product choices without establishing
+general effectiveness.
+
+Two findings motivate the comparison. [Pan et al.](https://sc-pan.github.io/pdf/PZIZQ_2022.pdf)
+found benefits from making one's own cards under controlled study time.
+[Grimaldi and Karpicke](https://learninglab.psych.purdue.edu/downloads/2014/2014_Grimaldi_Karpicke_JEDP.pdf)
+found that learners accepted more incorrect answers than a computer scorer did.
+Neither study tested Memoraize.

@@ -1,0 +1,95 @@
+# Memoraize
+
+Turn your notes into flashcards, answer in your own words and decide how
+hard it was to remember. [FSRS](docs/anki.md#shipped-scheduler) schedules the
+next review. Each installation has one learner and its own PostgreSQL database.
+
+[Try a card](#a-review) · [Run locally](#quick-start) · [How it works](docs/architecture.md) · [Contribute](CONTRIBUTING.md) · [AGPLv3](LICENSE.txt)
+
+![Memoraize in dark mode. One review completed, four cards left today and three starter decks.](docs/screenshots/overview.jpg)
+
+## A review
+
+Try this card from the Machine Learning deck before looking at the answer.
+
+> A model caught 80 of 100 actual fraud cases and raised 200 alerts.
+> What was its recall? Which total did you divide by?
+
+<details>
+<summary><strong>Reveal the answer and see the next review times</strong></summary>
+
+**80%.** Divide the 80 cases caught by all 100 actual cases.
+Dividing by the 200 alerts gives 40% precision.
+
+<p align="center">
+  <img src="docs/screenshots/recall.jpg" width="39%" alt="A learner types 80% and identifies the 100 actual fraud cases as the denominator.">
+  <img src="docs/screenshots/recall-answer.jpg" width="39%" alt="The reference answer and four possible review intervals appear after reveal.">
+</p>
+
+Suppose you got it right after a long pause. **Difícil** (Hard) would bring
+this new card back in 5 minutes and 30 seconds. If you needed the answer to
+remember the denominator, choose **De novo** (Again). In this example that
+means 1 minute. Only your rating changes the schedule.
+
+</details>
+
+The screenshots show a local installation with the built-in examples.
+The interface is in Brazilian Portuguese. You can generate and grade cards
+in Portuguese or English.
+
+## Quick start
+
+Use Docker with the Compose plugin, a POSIX shell and OpenSSL. No Notion
+account or OpenAI key is needed to try all 12 sample cards.
+
+```sh
+git clone https://github.com/ubiratanfilho/memoraize-oss.git
+cd memoraize-oss
+./start.sh
+cat .env.docker/invitation
+```
+
+1. Open [127.0.0.1:8000](http://127.0.0.1:8000). Paste the private code
+   into **Código de convite** and create the owner account.
+2. Choose **Experimentar com 12 cartões**, then **Começar revisão**.
+3. Type an answer or recall it silently. Choose **Mostrar resposta** and
+   rate your recall with the buttons or keys **1–4**.
+
+Run `docker compose down` to stop. Run `./start.sh` again to resume.
+Keep the data volume and `.env.docker/` private and backed up.
+
+[Setup and backups](docs/setup.md) · [Develop without Docker](docs/setup.md#local-development) · [Host over HTTPS](docs/setup.md#production-operations)
+
+## What leaves your server?
+
+| When you… | What happens |
+| --- | --- |
+| Write cards, import `question :: answer` pairs or review manually | The app uses your own server and database. |
+| Connect Notion | You authorize access and choose pages to import. Sync refreshes selected sources. |
+| Generate cards with AI | After confirmation, the server sends the selected material, optional images and related cards to OpenAI. You can edit or reject suggestions before they enter your deck. |
+| Dictate or ask for feedback | OpenAI receives the recording for transcription or the card context and your answer for grading. The app does not save recordings. |
+
+AI features use your own paid API key. Importing notes and scheduling
+reviews never trigger a model call. Read the [provider setup](docs/setup.md#ai-features)
+and [data flow](docs/architecture.md) before connecting personal material.
+
+## Inside the project
+
+- [Review engine](backend/study.py) and [Anki comparisons](docs/anki.md) cover
+  daily limits, scheduling, undo and simultaneous reviews on two devices.
+- [Prompts and examples](docs/flashcards.md) show how the app handles source
+  excerpts, duplicate proposals, chart exercises and partial answers.
+- [Study design](docs/architecture.md#does-it-help) describes how to compare
+  manual and assisted card creation under the same time budget.
+- [Stack](docs/stack.md), [roadmap](docs/roadmap.md) and [verification notes](docs/verification.md)
+  document the implementation and what has been tested.
+
+This is a personal project maintained as time permits. Contributions are
+welcome. There is no hosted sign-up or support commitment.
+See [how to contribute](CONTRIBUTING.md) or [report a security issue privately](SECURITY.md).
+
+## License
+
+Copyright © 2026 Ubiratan da Motta and contributors.
+Memoraize is licensed under the [GNU Affero General Public License, version 3 only](LICENSE.txt).
+See [third-party notices](THIRD_PARTY.md) for dependencies, fonts and icons.
