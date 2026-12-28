@@ -46,7 +46,7 @@ export function SourceLinks() {
   return (
     <span>
       <a
-        href="https://github.com/ubiratanfilho/memoraize-oss"
+        href="https://github.com/ubiratanfilho/memoraize"
         target="_blank"
         rel="noreferrer"
       >
