@@ -66,6 +66,8 @@ export type Card = Draft & {
   status: "active" | "paused" | "conflict";
   revoked: boolean | null;
   due_at: string | null;
+  last_rating: Rating | null;
+  last_reviewed_at: string | null;
   source_url: string | null;
   source_title: string | null;
   excerpt: string | null;

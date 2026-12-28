@@ -68,6 +68,15 @@ Postgres transactions keep the scheduling state, history and version check
 together. Manual study needs a connection to the app server. The microphone
 is optional.
 
+### Library recall
+
+The Library counts each card once across the selected deck or all decks,
+including paused cards. The latest confirmed rating determines its group.
+Hard, Good and Easy count as remembered. Again counts as forgotten.
+Undo restores the previous rating. Resetting the intervals returns a card
+to unseen and keeps its earlier ratings in the card history. Search, state
+filters and pagination narrow the list without changing the deck totals.
+
 ## A review from question to rating
 
 1. **Select.** Select the next eligible card and bind the attempt to its version.
