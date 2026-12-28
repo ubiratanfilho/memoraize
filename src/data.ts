@@ -102,103 +102,100 @@ export type Result = {
   intervals: Record<Rating, number>;
 };
 export const ratings = [
-  { id: 1, name: "De novo", hint: "Não lembrei" },
-  { id: 2, name: "Difícil", hint: "Com esforço" },
-  { id: 3, name: "Bom", hint: "Lembrei bem" },
-  { id: 4, name: "Fácil", hint: "Na hora" },
+  { id: 1, name: "Again", hint: "Forgot" },
+  { id: 2, name: "Hard", hint: "With effort" },
+  { id: 3, name: "Good", hint: "Recalled it" },
+  { id: 4, name: "Easy", hint: "Instantly" },
 ] as const;
 
 const messages: Record<string, string> = {
-  invalid_invite: "Confira o código do convite privado.",
-  invalid_fields: "Confira os campos e os limites de tamanho.",
-  wrong_credentials: "E-mail ou senha incorretos.",
-  account_exists: "A conta já foi criada. Entre com e-mail e senha.",
-  login_required: "Entre de novo para continuar.",
-  too_many_attempts:
-    "Muitas tentativas. Aguarde dez minutos antes de tentar novamente.",
+  invalid_invite: "Check your private invitation code.",
+  invalid_fields: "Check the fields and their length limits.",
+  wrong_credentials: "Incorrect email or password.",
+  account_exists:
+    "An account already exists. Sign in with your email and password.",
+  login_required: "Sign in again to continue.",
+  too_many_attempts: "Too many attempts. Wait ten minutes before trying again.",
   already_exists:
-    "Esse nome, pergunta ou página já existe. Escolha outro ou edite o item existente.",
-  database_unavailable:
-    "O banco de dados está indisponível. Tente de novo em instantes.",
-  invalid_origin: "Abra o Memoraize pelo endereço original e tente de novo.",
-  deck_missing: "Baralho não encontrado. Atualize a página.",
-  last_deck: "Mantenha pelo menos um baralho na biblioteca.",
+    "This name, question or page already exists. Choose a different one or edit the existing item.",
+  database_unavailable: "The database is unavailable. Try again in a moment.",
+  invalid_origin: "Open Memoraize at its original address and try again.",
+  deck_missing: "Deck not found. Refresh the page.",
+  last_deck: "Keep at least one deck in your library.",
   deck_used:
-    "Abra a confirmação novamente para excluir o baralho com os cartões e as fontes.",
-  stale_card:
-    "Este cartão mudou em outro lugar. Recarregue a fila para continuar.",
+    "Reopen the confirmation dialog to delete this deck along with its cards and sources.",
+  stale_card: "This card changed elsewhere. Reload the queue to continue.",
   stale_selection:
-    "Um dos cartões selecionados mudou. Atualize a lista e revise a seleção.",
-  audio_format: "Este navegador não oferece um formato compatível para ditado.",
-  audio_empty: "Nenhuma fala foi transcrita. Grave novamente.",
-  audio_large: "A gravação ficou grande demais. Tente uma resposta mais curta.",
-  daily_limit: "Você já atingiu o limite de cartões novos de hoje.",
-  review_limit: "Você já atingiu o limite diário de perguntas.",
+    "A selected card has changed. Refresh the list and check your selection.",
+  audio_format:
+    "This browser doesn’t support a compatible audio format for dictation.",
+  audio_empty: "No speech was transcribed. Try recording again.",
+  audio_large: "This recording is too large. Try a shorter answer.",
+  daily_limit: "You’ve reached today’s limit for new cards.",
+  review_limit: "You’ve reached your daily question limit.",
   cannot_undo:
-    "Só é possível desfazer a última revisão de um cartão que não tenha sido editado.",
+    "You can only undo the most recent review if the card hasn’t been edited since.",
   source_changed:
-    "A fonte ou os cartões mudaram. Confira a versão atual e solicite outra geração.",
+    "The source or its cards have changed. Check the latest version and generate suggestions again.",
   source_empty:
-    "Não encontrei conteúdo de estudo. Se a página só tem imagens, inclua os anexos do Notion.",
+    "No study material found. If the page contains only images, include the Notion attachments.",
   source_children:
-    "Esta página reúne subpáginas. Marque Incluir subpáginas para importar as notas.",
+    "This page contains subpages. Select Include subpages to import their notes.",
   source_large:
-    "Divida a nota em partes menores. Cada parte aceita até 60 mil caracteres e 600 trechos.",
+    "Split the note into smaller parts, each with up to 60,000 characters and 600 passages.",
   generation_busy:
-    "Já existe uma geração em andamento para esta nota. Aguarde antes de tentar de novo.",
+    "Memoraize is already generating suggestions for this note. Wait before trying again.",
   generation_changed:
-    "Já houve outro pedido para esta nota. Confira as sugestões antes de gerar de novo.",
+    "Another request was made for this note. Check your suggestions before generating more.",
   generation_confirmation:
-    "Atualize a página e confirme a geração com IA nesta versão do app.",
+    "Refresh the page and confirm AI generation in the current version of the app.",
   generation_failed:
-    "Não foi possível concluir a geração. Confira as sugestões antes de tentar de novo.",
-  source_missing: "Esta fonte foi removida. Atualize a página.",
-  pairs_required:
-    "Use uma pergunta e uma resposta por linha, separadas por ::.",
-  pairs_large: "Importe no máximo 100 pares por vez.",
+    "Generation couldn’t finish. Check your suggestions before trying again.",
+  source_missing: "This source was removed. Refresh the page.",
+  pairs_required: "Enter one question and answer per line, separated by ::.",
+  pairs_large: "Import up to 100 pairs at a time.",
   invalid_evidence:
-    "A proposta não corresponde aos trechos desta fonte. Gere um novo lote.",
-  proposal_invalid: "Confira os textos e os dados do gráfico da sugestão.",
-  conflict_edit: "Resolva o conflito editando a resposta antes de aprovar.",
-  key_required: "Adicione uma chave da OpenAI em Configurações para usar a IA.",
+    "This suggestion doesn’t match the source passages. Generate a new batch.",
+  proposal_invalid: "Check the text and chart data in this suggestion.",
+  conflict_edit: "Edit the answer to resolve the conflict before approving.",
+  key_required: "Add an OpenAI API key in Settings to use AI features.",
   provider_access:
-    "A OpenAI não autorizou a solicitação. Verifique a chave e o acesso ao modelo.",
+    "OpenAI didn’t authorize the request. Check your API key and model access.",
   provider_limit:
-    "A OpenAI atingiu um limite. Confira o saldo e a cota da API.",
+    "OpenAI reached a usage limit. Check your API balance and quota.",
   provider_unavailable:
-    "A OpenAI não respondeu como esperado. Não houve nova tentativa automática.",
+    "OpenAI returned an unexpected response. Memoraize didn’t retry the request.",
   provider_rejected:
-    "A OpenAI recusou a solicitação. Confira o conteúdo e o acesso ao modelo.",
+    "OpenAI declined the request. Check the content and your access to the model.",
   provider_timeout:
-    "A resposta da OpenAI demorou demais. A solicitação não foi repetida automaticamente.",
-  provider_incomplete: "A resposta da IA ficou incompleta. Tente novamente.",
-  invalid_key: "Confira se você colou uma chave válida da API da OpenAI.",
+    "OpenAI took too long to respond. Memoraize didn’t retry the request.",
+  provider_incomplete: "The AI response was incomplete. Try again.",
+  invalid_key: "Check that you pasted a valid OpenAI API key.",
   update_available:
-    "Esta aba está desatualizada. Salve o que estiver editando e atualize a página.",
+    "This tab is out of date. Save your changes and refresh the page.",
   notion_image:
-    "O Notion não retornou uma imagem compatível. Confira os anexos ou gere só com o texto.",
+    "Notion didn’t return a supported image. Check the attachments or generate from text only.",
   images_large:
-    "Use até 12 imagens, com no máximo 5 MB cada e 16 MB no total, ou gere só com o texto.",
-  notion_url: "Cole o link de uma página ou base do Notion.",
-  notion_disconnected: "Conecte o Notion para continuar.",
+    "Use up to 12 images, with a maximum of 5 MB each and 16 MB total, or generate from text only.",
+  notion_url: "Paste a link to a Notion page or database.",
+  notion_disconnected: "Connect Notion to continue.",
   webhook_waiting:
-    "O código ainda não chegou. Crie a assinatura no Notion e tente consultar de novo dentro de 15 minutos.",
+    "The code hasn’t arrived yet. Create the subscription in Notion and check again within 15 minutes.",
   notion_access:
-    "Não foi possível ler o conteúdo. Confira o acesso e reconecte o Notion.",
-  notion_limit: "O Notion limitou as consultas. Aguarde um instante.",
+    "Couldn’t read the content. Check your permissions and reconnect Notion.",
+  notion_limit: "Notion is limiting requests. Wait a moment and try again.",
   notion_unavailable:
-    "O Notion não respondeu como esperado. Tente novamente ou use a integração interna.",
-  notion_pick_pages: "Escolha as páginas com as notas dentro da base.",
+    "Notion returned an unexpected response. Try again or use an internal integration.",
+  notion_pick_pages:
+    "Select the pages that contain your notes in the database.",
   notion_view:
-    "Não consegui listar essa visualização. Busque pelo título ou cole o link de uma página individual.",
+    "Couldn’t list this view. Search by title or paste a link to an individual page.",
   offline:
-    "Sem conexão com o Memoraize. Verifique a internet e tente novamente.",
+    "Can’t connect to Memoraize. Check your internet connection and try again.",
 };
 export class ApiError extends Error {
   constructor(public code: string) {
-    super(
-      messages[code] || "Não foi possível concluir a ação. Tente novamente.",
-    );
+    super(messages[code] || "Couldn’t complete the action. Try again.");
   }
 }
 export async function api<T>(
@@ -316,13 +313,15 @@ export function interval(seconds: number) {
   if (seconds < 60) return "<1 min";
   if (seconds < 3600) {
     const rest = seconds % 60;
-    return Math.floor(seconds / 60) + " min" + (rest ? " " + rest + " s" : "");
+    return (
+      Math.floor(seconds / 60) + " min" + (rest ? " " + rest + "\u00a0s" : "")
+    );
   }
   if (seconds < 86400) return Math.round(seconds / 3600) + " h";
-  return count(Math.round(seconds / 86400), "dia", "dias");
+  return count(Math.round(seconds / 86400), "day", "days");
 }
 export function formatTime(date: string, timezone: string) {
-  return new Intl.DateTimeFormat("pt-BR", {
+  return new Intl.DateTimeFormat("en-US", {
     timeZone: timezone,
     day: "2-digit",
     month: "short",
@@ -333,5 +332,5 @@ export function formatTime(date: string, timezone: string) {
 export function formatNext(next: string | null, now: string, timezone: string) {
   if (!next) return "";
   const diff = (Date.parse(next) - Date.parse(now)) / 1000;
-  return diff < 3600 ? "em " + interval(diff) : formatTime(next, timezone);
+  return diff < 3600 ? "in " + interval(diff) : formatTime(next, timezone);
 }

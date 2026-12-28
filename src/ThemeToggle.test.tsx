@@ -26,9 +26,9 @@ function switchToLight() {
   const root = createRoot(host);
   act(() => root.render(<ThemeToggle />));
   const toggle = host.querySelector("button")!;
-  expect(toggle.getAttribute("aria-label")).toBe("Usar tema claro");
+  expect(toggle.getAttribute("aria-label")).toBe("Switch to light mode");
   act(() => toggle.click());
-  expect(toggle.getAttribute("aria-label")).toBe("Usar tema escuro");
+  expect(toggle.getAttribute("aria-label")).toBe("Switch to dark mode");
   expect(document.documentElement.dataset.theme).toBe("light");
   act(() => root.unmount());
 }

@@ -3,6 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Query
 
 from backend.auth import Member, User
+from backend.connectors.notion import display_excerpt
 from backend.models import CardEdit, CardRemoval, CardStatus, Deck, Setup
 from backend.samples import SAMPLES
 
@@ -40,7 +41,7 @@ def setup(body: Setup, user: User):
                             [(user.id, deck["id"], q, a) for q, a in cards],
                         )
             else:
-                add_deck(user, "Geral", "mint")
+                add_deck(user, "General", "mint")
             user.profile = user.db.execute(
                 "UPDATE members SET enrolled=true WHERE id=%s RETURNING *",
                 (user.id,),
@@ -149,9 +150,9 @@ def list_cards(
     recall: Literal["", "remembered", "forgotten", "unseen"] = "",
     offset: int = Query(default=0, ge=0),
 ):
-    return user.db.execute(
+    cards = user.db.execute(
         f"""SELECT c.id,c.question,c.answer,c.status,c.criteria,c.visual,c.deck_id,c.due_at,
-        c.version,c.source_url,c.excerpt,s.title AS source_title,
+        c.version,c.source_url,c.source_ref,c.excerpt,s.title AS source_title,
         latest.rating AS last_rating,latest.reviewed_at AS last_reviewed_at,
         s.status='revoked' AS revoked, count(*) OVER() AS total
         {LIBRARY_CARDS}
@@ -167,6 +168,9 @@ def list_cards(
         LIMIT 40 OFFSET %s""",
         (user.id, deck_id, deck_id, recall, search.strip(), status, offset),
     ).fetchall()
+    for card in cards:
+        card["excerpt"] = display_excerpt(card.pop("source_ref"), card["excerpt"])
+    return cards
 
 
 @router.get("/cards/{card_id}/reviews")

@@ -14,7 +14,14 @@ from pydantic import Field, ValidationError
 from backend import ai
 from backend.auth import DB, Member, User, digest
 from backend.charts import Exercise, exercise
-from backend.connectors.notion import Notion, Page, load_images, page_id, text_passages
+from backend.connectors.notion import (
+    Notion,
+    Page,
+    display_excerpt,
+    load_images,
+    page_id,
+    text_passages,
+)
 from backend.db import utc_now
 from backend.library import get_deck
 from backend.models import Draft, Payload, Title
@@ -87,13 +94,15 @@ def sources(user: User):
     ).fetchall()
     drafts = db.execute(
         """SELECT p.id,p.question,p.answer,p.criteria,p.visual,p.reason,p.excerpt,p.action,
-        p.source_id,s.title,s.url,s.deck_id,c.question AS previous
+        p.source_id,p.source_ref,s.title,s.url,s.deck_id,c.question AS previous
         FROM proposals p JOIN sources s ON s.id=p.source_id
         LEFT JOIN cards c ON p.target=c.id
         WHERE p.member=%s AND p.status='pending' AND s.status<>'revoked' AND NOT s.changed
         ORDER BY p.id DESC""",
         (user.id,),
     ).fetchall()
+    for draft in drafts:
+        draft["excerpt"] = display_excerpt(draft.pop("source_ref"), draft["excerpt"])
     return {"sources": material, "proposals": drafts, "connection": connection}
 
 
@@ -181,6 +190,8 @@ def passages(source_id: int, user: User):
         item = items.get(ref["source_ref"])
         if item and item["text"][:2400] == ref["excerpt"]:
             item[ref["kind"]].append(ref["question"])
+    for reference, item in items.items():
+        item["text"] = display_excerpt(reference, item["text"])
     return list(items.values())
 
 
@@ -352,7 +363,7 @@ def manual_batch(source):
                         action="create",
                         source=block["id"],
                         target=None,
-                        reason="Importado do texto",
+                        reason="Imported from text",
                         draft=ai.Generated(
                             question=question.strip(),
                             answer=answer.strip(),

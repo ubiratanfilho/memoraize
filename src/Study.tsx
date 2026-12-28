@@ -42,10 +42,10 @@ import { MathText } from "./MathText";
 import { CardChart } from "./CardChart";
 
 const statusText = {
-  correct: "Correta",
-  partial: "Parcial",
-  incorrect: "Incorreta",
-  uncertain: "Precisa de esclarecimento",
+  correct: "Correct",
+  partial: "Partially correct",
+  incorrect: "Incorrect",
+  uncertain: "Needs clarification",
 };
 
 export function Study({
@@ -79,7 +79,7 @@ export function Study({
   const helpButton = (
     <button
       className="plain icon"
-      aria-label="Ajuda da revisão"
+      aria-label="Review help"
       onClick={() => setHelp(true)}
     >
       <CircleHelp />
@@ -212,20 +212,16 @@ export function Study({
   return (
     <div className="study-shell">
       <header className="study-nav">
-        <button
-          className="plain back"
-          aria-label="Encerrar revisão"
-          onClick={exit}
-        >
+        <button className="plain back" aria-label="End review" onClick={exit}>
           <X size={22} />
-          <span>Encerrar</span>
+          <span>End</span>
         </button>
         <Brand />
         <div className="actions">
           <button
             className="icon plain"
-            title="Desfazer última revisão"
-            aria-label="Desfazer última revisão"
+            title="Undo last review"
+            aria-label="Undo last review"
             disabled={busy || !last.length}
             onClick={undo}
           >
@@ -233,8 +229,8 @@ export function Study({
           </button>
           <button
             className="icon plain"
-            title="Pausar"
-            aria-label="Pausar"
+            title="Pause"
+            aria-label="Pause"
             disabled={!question}
             onClick={() => setPaused(true)}
           >
@@ -251,11 +247,11 @@ export function Study({
                 <strong>{question.title}</strong>
               </div>
               <small>
-                {completion + 1} de {expected}
+                {completion + 1} of {expected}
               </small>
             </div>
             <progress
-              aria-label="Cartão atual"
+              aria-label="Current card"
               max={expected}
               value={completion + 1}
               style={{
@@ -272,11 +268,11 @@ export function Study({
             disabled={busy}
             onClick={() => void perform(() => next(skipped))}
           >
-            Recarregar fila
+            Reload queue
           </button>
         )}
         {question === undefined && !error && (
-          <Loading text="Buscando a próxima pergunta…" />
+          <Loading text="Loading the next question…" />
         )}
         {question === null && (
           <section className="panel empty done">
@@ -285,16 +281,15 @@ export function Study({
             </span>
             <h1>
               {limitReached
-                ? "Limite diário atingido"
+                ? "Daily limit reached"
                 : skipped.length
-                  ? "Fim da rodada"
-                  : "Tudo em dia!"}
+                  ? "Session complete"
+                  : "All caught up!"}
             </h1>
             <p>
-              {count(last.length, "revisão registrada", "revisões registradas")}
+              {count(last.length, "review recorded", "reviews recorded")}
               {skipped.length
-                ? " · " +
-                  count(skipped.length, "cartão pulado", "cartões pulados")
+                ? " · " + count(skipped.length, "card skipped", "cards skipped")
                 : ""}
             </p>
             <div className="actions">
@@ -308,11 +303,11 @@ export function Study({
                     })
                   }
                 >
-                  Rever pulados
+                  Review skipped cards
                 </button>
               )}
               <button className="primary" onClick={exit}>
-                Voltar para hoje <ArrowRight size={17} />
+                Back to Today <ArrowRight size={17} />
               </button>
             </div>
           </section>
@@ -322,7 +317,7 @@ export function Study({
             {!result && (
               <div className="between question-type">
                 <span className="eyebrow">
-                  {question.fresh ? "Novo" : "Revisão"}
+                  {question.fresh ? "New" : "Review"}
                 </span>
                 {helpButton}
               </div>
@@ -340,7 +335,7 @@ export function Study({
                 {answer.trim() && (
                   <div className="your-answer">
                     <div className="between">
-                      <span className="answer-label">Sua resposta</span>
+                      <span className="answer-label">Your answer</span>
                       <button
                         disabled={busy}
                         className="link"
@@ -350,7 +345,7 @@ export function Study({
                           setTimeout(() => textarea.current?.focus(), 0);
                         }}
                       >
-                        <Pencil size={14} /> Corrigir texto
+                        <Pencil size={14} /> Edit answer
                       </button>
                     </div>
                     <p className="prose">
@@ -370,7 +365,7 @@ export function Study({
                         disabled={busy}
                         onClick={() => setResult({ ...result, verdict: null })}
                       >
-                        Discordo da avaliação
+                        I disagree with this grade
                       </button>
                     </div>
                     <p>
@@ -380,13 +375,13 @@ export function Study({
                       result.verdict.verdict,
                     ) && (
                       <p>
-                        Se faltou um ponto essencial, use <b>De novo</b>.
+                        If you missed a key point, choose <b>Again</b>.
                       </p>
                     )}
                   </div>
                 )}
                 <div>
-                  <span className="answer-label">Resposta de referência</span>
+                  <span className="answer-label">Reference answer</span>
                   <p className="reference prose">
                     <MathText text={result.answer} />
                   </p>
@@ -423,12 +418,12 @@ export function Study({
                 )}
                 {reviewAgain && (
                   <div className="note">
-                    A resposta de referência já foi exibida. Avalie sua
-                    lembrança inicial.
+                    You’ve already seen the reference answer. Rate what you
+                    remembered on your first try.
                   </div>
                 )}
                 <label htmlFor="answer" className="answer-label">
-                  Sua resposta
+                  Your answer
                 </label>
                 <div className="answer-composer">
                   <textarea
@@ -440,8 +435,8 @@ export function Study({
                     disabled={busy}
                     placeholder={
                       user.has_key
-                        ? "Digite ou dite sua resposta…"
-                        : "Digite sua resposta ou pense nela antes de revelar…"
+                        ? "Type or dictate your answer…"
+                        : "Type your answer or think it through before revealing it…"
                     }
                     onKeyDown={(e) => {
                       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
@@ -474,7 +469,7 @@ export function Study({
                     {busy ? (
                       <Spinner />
                     ) : (
-                      <>Mostrar resposta{!answer.trim() && <kbd>Espaço</kbd>}</>
+                      <>Show answer{!answer.trim() && <kbd>Space</kbd>}</>
                     )}
                   </button>
                   {canEvaluate && (
@@ -483,15 +478,14 @@ export function Study({
                       disabled={busy || reload}
                       onClick={() => check(true)}
                     >
-                      {busy ? <Spinner /> : <Sparkles size={16} />}Avaliar com
-                      IA
+                      {busy ? <Spinner /> : <Sparkles size={16} />}Grade with AI
                     </button>
                   )}
                 </div>
                 {canEvaluate && (
                   <p className="note center-text">
-                    Ao avaliar, a OpenAI recebe o cartão e sua resposta. Há
-                    cobrança de API.
+                    Grading sends the card and your answer to OpenAI. API
+                    charges apply.
                   </p>
                 )}
               </div>
@@ -502,10 +496,10 @@ export function Study({
           <div className="rate-block">
             <div className="between">
               <div className="inline">
-                <h2>Como foi lembrar?</h2>
+                <h2>How well did you remember?</h2>
                 {helpButton}
               </div>
-              <small>Próxima revisão</small>
+              <small>Next review</small>
             </div>
             <div className="ratings">
               {ratings.map((r) => (
@@ -531,60 +525,60 @@ export function Study({
               {busy ? (
                 <>
                   <Ellipsis size={18} />
-                  Processando…
+                  Working…
                 </>
               ) : result ? (
                 <>
                   <Keyboard size={15} />
-                  Teclas 1 a 4
+                  Keys 1–4
                 </>
               ) : (
                 <>
                   <CornerDownLeft size={15} />
-                  Ctrl ou ⌘ + Enter
+                  Ctrl or ⌘ + Enter
                 </>
               )}
             </span>
             <button className="plain" disabled={busy} onClick={skip}>
-              Pular cartão
+              Skip card
               <SkipForward size={17} />
             </button>
           </div>
         )}
       </main>
       {paused && (
-        <Modal title="Revisão pausada" close={() => setPaused(false)}>
+        <Modal title="Review paused" close={() => setPaused(false)}>
           <div className="stack">
-            <p>Suas avaliações anteriores foram salvas.</p>
+            <p>Your previous ratings have been saved.</p>
             <button className="primary" onClick={() => setPaused(false)}>
               <Play size={17} />
-              Retomar
+              Resume
             </button>
             <button className="secondary" onClick={exit}>
-              Encerrar revisão
+              End review
             </button>
           </div>
         </Modal>
       )}
       {help && (
-        <Modal title="Como revisar" close={() => setHelp(false)}>
+        <Modal title="How to review" close={() => setHelp(false)}>
           <div className="stack">
             <p>
-              Tente responder antes de olhar o verso. Se esqueceu ou precisou de
-              uma pista, escolha De novo. Se lembrou corretamente, escolha
-              Difícil, Bom ou Fácil conforme o esforço.
+              Try to answer before you look at the back of the card. If you
+              forgot or needed a hint, choose Again. If you got it right, choose
+              Hard, Good or Easy based on how much effort it took.
             </p>
             {user.has_key && (
               <p>
-                Use o microfone para ditar sua resposta e toque em Transcrever.
-                Revise o texto antes de pedir a avaliação da IA.
+                To dictate your answer, use the microphone and tap Transcribe.
+                Check the text before asking AI to grade it.
               </p>
             )}
             <p>
-              Use Espaço para revelar, 1 a 4 para avaliar e Esc para pausar.
+              Press Space to show the answer, 1–4 to rate it and Esc to pause.
             </p>
             <button className="primary" onClick={() => setHelp(false)}>
-              Entendi
+              Got it
             </button>
           </div>
         </Modal>

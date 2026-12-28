@@ -1,4 +1,4 @@
-"""Optional starter material, shown in the learner's interface language."""
+"""Optional starter material for a new collection."""
 
 SAMPLES = [
     (
@@ -6,58 +6,88 @@ SAMPLES = [
         "lilac",
         [
             (
-                "O que é overfitting?",
-                "É quando o modelo se ajusta demais aos dados de treino, inclusive ao ruído, e perde capacidade de generalizar para dados novos.",
+                "What is overfitting?",
+                (
+                    "A model learns patterns specific to its training data, including "
+                    "noise, and performs poorly on new data."
+                ),
             ),
             (
-                "De 100 fraudes, um modelo encontrou 80 e gerou 200 alertas. Qual foi o recall? Qual é o denominador?",
-                "80%. Dividimos as 80 fraudes detectadas pelo total de 100 fraudes reais.",
+                (
+                    "A model caught 80 of 100 actual fraud cases and raised 200 alerts. "
+                    "What was its recall? Which total did you divide by?"
+                ),
+                (
+                    "80%. Divide the 80 cases caught by all 100 actual cases. Dividing "
+                    "by the 200 alerts gives 40% precision."
+                ),
             ),
             (
-                "Qual é a diferença entre precisão e recall?",
-                "Precisão é a fração de positivos previstos que são verdadeiros. Recall é a fração de positivos reais que foram detectados.",
+                "How do precision and recall differ?",
+                (
+                    "Precision is the fraction of predicted positives that are correct. "
+                    "Recall is the fraction of actual positives the model identifies."
+                ),
             ),
             (
-                "Por que separar os dados de teste antes de treinar um modelo?",
-                "Para estimar o desempenho em dados que o modelo e o processo de ajuste ainda não viram, evitando vazamento de informação.",
+                "Why set aside test data before training a model?",
+                (
+                    "To measure performance on examples that played no part in training "
+                    "or tuning the model."
+                ),
             ),
         ],
     ),
     (
-        "Inglês",
+        "English",
         "peach",
         [
-            ("Como se diz “faz sentido” em inglês?", "It makes sense."),
-            ("O que significa “to put something off”?", "Adiar alguma coisa."),
             (
-                "Complete com o passado de go. Yesterday I ___ to the park.",
+                "Complete the phrase that means an idea is logical. It ___ sense.",
+                "It makes sense.",
+            ),
+            ("What does it mean to put something off?", "To postpone it."),
+            (
+                "Fill in the past tense of “go”. Yesterday I ___ to the park.",
                 "Went. Yesterday I went to the park.",
             ),
             (
-                "Como você diria “estou acostumado a trabalhar de casa” em inglês?",
-                "I'm used to working from home.",
+                (
+                    "Complete the sentence with the right form of “work”. "
+                    "I’m used to ___ from home."
+                ),
+                "Working. I’m used to working from home.",
             ),
         ],
     ),
     (
-        "Ciência da memória",
+        "Memory Science",
         "mint",
         [
             (
-                "O que é prática de recuperação?",
-                "Tentar lembrar uma informação sem consultar o material, como ao responder a uma pergunta de memória.",
+                "What is retrieval practice?",
+                (
+                    "Trying to recall information without looking it up, for example "
+                    "by answering a question from memory."
+                ),
             ),
             (
-                "O que é repetição espaçada?",
-                "É distribuir as revisões de um conteúdo ao longo do tempo em vez de concentrá-las em uma única sessão.",
+                "What is spaced repetition?",
+                "Reviewing material over multiple sessions spaced apart in time.",
             ),
             (
-                "Quando devo usar Difícil em uma revisão com FSRS?",
-                "Quando lembrei corretamente sem ajuda, mas precisei fazer bastante esforço. Se esqueci, escolho De novo.",
+                "When should I choose Hard during an FSRS review?",
+                (
+                    "Choose Hard if you got the answer right without help but it took "
+                    "a lot of effort. If you forgot the answer, choose Again."
+                ),
             ),
             (
-                "O que representa a estabilidade de uma memória no FSRS?",
-                "É o tempo estimado para a probabilidade de lembrança cair de 100% para 90% após uma revisão.",
+                "What does memory stability represent in FSRS?",
+                (
+                    "The estimated time it takes for the probability of recall to drop "
+                    "from 100% to 90% after a review."
+                ),
             ),
         ],
     ),

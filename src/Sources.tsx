@@ -96,17 +96,17 @@ type Overlay =
 type Shared = { close: () => void; refresh: Refresh };
 type NewProps = Shared & { decks: Deck[] };
 const labels = {
-  create: "Novo",
-  revise: "Ajuste",
-  replace: "Substituição",
-  flag: "Conflito",
+  create: "New",
+  revise: "Revision",
+  replace: "Replacement",
+  flag: "Conflict",
 };
 const endpoint = (s: Source) => "/sources/" + s.id;
 const browseSections = {
-  private: "Privadas",
-  shared: "Compartilhadas",
-  favorites: "Favoritas",
-  recent: "Recentes",
+  private: "Private",
+  shared: "Shared",
+  favorites: "Favorites",
+  recent: "Recent",
 };
 type BrowseSection = keyof typeof browseSections;
 type PageLocation = { section: BrowseSection } | { query: string };
@@ -114,15 +114,15 @@ type PageLocation = { section: BrowseSection } | { query: string };
 function Connect({ close, refresh }: Shared) {
   const { busy, error, run } = useAction();
   return (
-    <Modal title="Conectar ao Notion" close={close}>
+    <Modal title="Connect to Notion" close={close}>
       <div className="stack">
         <p>
-          Autorize o acesso no Notion. Depois, selecione as páginas de estudo. O
-          Memoraize só usa operações de leitura.
+          Authorize access in Notion, then choose the pages you want to study.
+          Memoraize only reads your pages.
         </p>
         <p className="note">
-          A autorização do Notion pode abranger outras páginas do workspace. O
-          app salva apenas as que você escolher importar.
+          Notion may grant access to other pages in your workspace. Memoraize
+          saves only the pages you choose to import.
         </p>
         <button
           className="primary"
@@ -137,11 +137,11 @@ function Connect({ close, refresh }: Shared) {
             })
           }
         >
-          {busy ? <Spinner /> : <Link2 size={18} />}Continuar no Notion
+          {busy ? <Spinner /> : <Link2 size={18} />}Continue to Notion
           <ArrowRight size={17} />
         </button>
         <details>
-          <summary>Usar uma integração interna</summary>
+          <summary>Use an internal integration</summary>
           <form
             className="stack"
             onSubmit={(e) => {
@@ -149,25 +149,26 @@ function Connect({ close, refresh }: Shared) {
               const value = new FormData(e.currentTarget).get("token");
               void run(async () => {
                 await api("/notion/token", "PUT", { value });
-                refresh("Notion conectado. Escolha as páginas para importar.");
+                refresh("Notion connected. Choose pages to import.");
                 close();
               });
             }}
           >
             <p className="note">
-              Compartilhe as páginas com uma{" "}
+              Share your pages with a read-only{" "}
               <a
                 className="link"
                 href="https://www.notion.so/my-integrations"
                 target="_blank"
                 rel="noreferrer"
               >
-                integração interna
+                internal integration
               </a>{" "}
-              de leitura e cole o token. O servidor o guarda criptografado.
+              and paste the token below. The server encrypts the token before
+              storing it.
             </p>
             <label>
-              Token de integração
+              Integration token
               <input
                 name="token"
                 type="password"
@@ -177,7 +178,7 @@ function Connect({ close, refresh }: Shared) {
               />
             </label>
             <button disabled={busy} className="secondary">
-              Conectar com token
+              Connect with token
             </button>
           </form>
         </details>
@@ -192,12 +193,11 @@ function WebhookSetup({ close }: { close: () => void }) {
   const [configured, setConfigured] = useState(false);
   const { run, busy, error } = useAction();
   return (
-    <Modal title="Avisos de alterações" close={close}>
+    <Modal title="Change notifications" close={close}>
       <div className="stack">
         <p>
-          Opcional para quem administra uma integração no Notion. O aviso marca
-          uma página para atualização no próximo ciclo da sincronização. Você
-          também pode sincronizar manualmente.
+          If you manage a Notion integration, you can enable notifications to
+          flag changed pages for the next sync. You can also sync manually.
         </p>
         {!url && !configured && (
           <button
@@ -214,31 +214,29 @@ function WebhookSetup({ close }: { close: () => void }) {
               })
             }
           >
-            Preparar verificação
+            Start verification
           </button>
         )}
         {configured && !code && (
-          <p className="valid">
-            O servidor já tem uma chave de verificação configurada.
-          </p>
+          <p className="valid">The server already has a verification key.</p>
         )}
         {url && !code && (
           <>
             <p className="note">
-              Em até 15 minutos, crie uma assinatura de eventos de páginas em
-              Webhooks na sua{" "}
+              Within 15 minutes, open the Webhooks tab of your{" "}
               <a
                 className="link"
                 href="https://www.notion.so/my-integrations"
                 target="_blank"
                 rel="noreferrer"
               >
-                integração do Notion
-              </a>
-              . Use este endereço e mantenha esta janela aberta.
+                Notion integration
+              </a>{" "}
+              and subscribe to page events. Use this URL and keep this window
+              open.
             </p>
             <label>
-              Endereço do webhook
+              Webhook URL
               <textarea
                 readOnly
                 value={url}
@@ -259,18 +257,18 @@ function WebhookSetup({ close }: { close: () => void }) {
                 })
               }
             >
-              Consultar código de verificação
+              Get verification code
             </button>
           </>
         )}
         {code && (
           <>
             <p>
-              Copie o código no campo de verificação do Notion antes de fechar.
-              Ele só aparece uma vez. Mantenha-o privado.
+              Paste the code into Notion’s verification field before closing
+              this window. The code appears only once. Keep it private.
             </p>
             <label>
-              Código de verificação
+              Verification code
               <input
                 type="password"
                 readOnly
@@ -288,7 +286,7 @@ function WebhookSetup({ close }: { close: () => void }) {
                 })
               }
             >
-              {configured ? "Copiado" : "Copiar código"}
+              {configured ? "Copied" : "Copy code"}
             </button>
           </>
         )}
@@ -305,7 +303,7 @@ function TextSource({ decks, refresh, close }: NewProps) {
   const [method, setMethod] = useState("later");
   const { busy, run, error, setError } = useAction();
   return (
-    <Modal title="Importar texto" close={close}>
+    <Modal title="Import text" close={close}>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -314,7 +312,7 @@ function TextSource({ decks, refresh, close }: NewProps) {
             method === "manual" &&
             !text.split("\n").some((line) => /\S.*::.*\S/.test(line))
           ) {
-            setError("Use o formato pergunta :: resposta em cada linha.");
+            setError("Use the format question :: answer on each line.");
             return;
           }
           void run(async () => {
@@ -325,7 +323,9 @@ function TextSource({ decks, refresh, close }: NewProps) {
               text,
             });
             if (method === "later") {
-              refresh("Nota salva. Você pode gerar sugestões quando quiser.");
+              refresh(
+                "Note saved. Generate suggestions whenever you’re ready.",
+              );
               close();
               return;
             }
@@ -337,36 +337,36 @@ function TextSource({ decks, refresh, close }: NewProps) {
               if (added) window.location.hash = "/sources?tab=drafts";
               refresh(
                 added
-                  ? count(added, "sugestão criada.", "sugestões criadas.")
-                  : "Nenhuma sugestão nova. Confira os cartões existentes.",
+                  ? count(added, "suggestion created.", "suggestions created.")
+                  : "No new suggestions. Check your existing cards.",
               );
             } catch (e) {
-              refresh("Nota salva. " + (e as Error).message);
+              refresh("Note saved. " + (e as Error).message);
             }
             close();
           });
         }}
       >
         <label>
-          Título da nota
+          Note title
           <input
             maxLength={80}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
-            placeholder="Ex. Métricas de classificação"
+            placeholder="e.g. Classification metrics"
           />
         </label>
         <DeckSelect decks={decks} value={deck} change={setDeck} />
         <label>
-          Como importar
+          Import method
           <select value={method} onChange={(e) => setMethod(e.target.value)}>
-            <option value="later">Salvar para gerar depois</option>
-            <option value="manual">Pergunta :: resposta, sem IA</option>
+            <option value="later">Save and generate later</option>
+            <option value="manual">Q&amp;A pairs (no AI)</option>
           </select>
         </label>
         <label>
-          Texto da nota
+          Note text
           <textarea
             maxLength={60000}
             rows={6}
@@ -374,15 +374,15 @@ function TextSource({ decks, refresh, close }: NewProps) {
             value={text}
             placeholder={
               method === "manual"
-                ? "Qual é a capital do Peru? :: Lima"
-                : "Cole aqui o trecho que quer estudar…"
+                ? "What is the capital of Peru? :: Lima"
+                : "Paste the passage you want to study…"
             }
             onChange={(e) => setText(e.target.value)}
           />
         </label>
         <label className="file">
           <Upload size={16} />
-          Abrir .txt ou .md
+          Open .txt or .md
           <input
             type="file"
             accept=".md,.txt,text/plain,text/markdown"
@@ -390,12 +390,16 @@ function TextSource({ decks, refresh, close }: NewProps) {
               const file = e.target.files?.[0];
               if (!file) return;
               if (file.size > 240000) {
-                setError("A nota é grande demais. Divida o arquivo.");
+                setError(
+                  "This note is too large. Split the file into smaller parts.",
+                );
                 return;
               }
               const value = await file.text();
               if (value.length > 60000) {
-                setError("Divida a nota em partes de até 60 mil caracteres.");
+                setError(
+                  "Split the note into sections of up to 60,000 characters each.",
+                );
                 return;
               }
               setError("");
@@ -407,13 +411,14 @@ function TextSource({ decks, refresh, close }: NewProps) {
         </label>
         {method === "manual" && (
           <p className="note">
-            Um par por linha, até 100 pares. Linhas sem :: serão ignoradas.
+            Enter one question :: answer pair per line, up to 100 pairs. Lines
+            without :: are skipped.
           </p>
         )}
         <Warning message={error} />
         <FormButtons
           busy={busy}
-          label={busy ? "Importando…" : "Importar"}
+          label={busy ? "Importing…" : "Import"}
           close={close}
         />
       </form>
@@ -510,7 +515,7 @@ function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
   ];
   return (
     <Modal
-      title="Escolher páginas"
+      title="Choose pages"
       close={() => {
         if (!busy) close();
       }}
@@ -525,15 +530,15 @@ function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
         }}
       >
         <input
-          placeholder="Título ou link de página ou base"
-          aria-label="Buscar página"
+          placeholder="Page or database title or link"
+          aria-label="Find page"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           maxLength={650}
         />
         <button
           className="secondary icon"
-          aria-label="Pesquisar no Notion"
+          aria-label="Search Notion"
           disabled={busy}
         >
           <Search />
@@ -544,7 +549,7 @@ function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
           <div
             className="filters horizontal notion-sections"
             role="group"
-            aria-label="Seções do Notion"
+            aria-label="Notion sections"
           >
             {(Object.entries(browseSections) as [BrowseSection, string][]).map(
               ([value, text]) => (
@@ -565,23 +570,21 @@ function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
         <div className="inline notion-location">
           <button
             className="plain icon"
-            aria-label="Voltar à lista do Notion"
+            aria-label="Back to Notion pages"
             disabled={busy}
             onClick={() => browse(section)}
           >
             <ArrowLeft size={17} />
           </button>
-          <strong>Resultados da busca</strong>
+          <strong>Search results</strong>
         </div>
       )}
       <Warning message={error} retry={() => load(location, request.cursor)} />
-      {loading && !results && <Loading text="Buscando páginas…" />}
+      {loading && !results && <Loading text="Loading pages…" />}
       {results && (
         <div className="picker">
           {!results.pages.length && (
-            <p className="empty">
-              Nenhuma página encontrada. Tente colar o link.
-            </p>
+            <p className="empty">No pages found. Try pasting a link.</p>
           )}
           {!!results.pages.length && (
             <NotionPageList
@@ -604,7 +607,7 @@ function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
               disabled={loading || busy}
               onClick={() => load(location, results.next_cursor!)}
             >
-              {loading ? "Buscando…" : "Carregar mais páginas"}
+              {loading ? "Searching…" : "Load more pages"}
             </button>
           )}
         </div>
@@ -621,7 +624,7 @@ function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
               setAddingDeck(true);
             }}
           >
-            <Plus size={17} /> Novo baralho
+            <Plus size={17} /> New deck
           </button>
         )}
       </div>
@@ -634,7 +637,7 @@ function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
               new FormData(e.currentTarget).get("title"),
             ).trim();
             if (!title) {
-              create.setError("Digite o nome do baralho.");
+              create.setError("Enter a deck name.");
               return;
             }
             void create.run(async () => {
@@ -651,13 +654,13 @@ function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
           }}
         >
           <label>
-            Nome do novo baralho
+            New deck name
             <input
               name="title"
               autoFocus
               required
               maxLength={80}
-              placeholder="Ex. Estatística"
+              placeholder="e.g. Statistics"
               disabled={create.busy}
             />
           </label>
@@ -669,10 +672,10 @@ function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
               disabled={create.busy}
               onClick={() => setAddingDeck(false)}
             >
-              Cancelar criação
+              Cancel creation
             </button>
             <button className="primary compact" disabled={create.busy}>
-              {create.busy && <Spinner />} Criar baralho
+              {create.busy && <Spinner />} Create deck
             </button>
           </div>
         </form>
@@ -688,7 +691,7 @@ function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
             const queue = [...picked];
             const seen = new Set(queue.map((page) => page.id));
             for (const [index, page] of queue.entries()) {
-              setStep("Importando " + (index + 1) + " de " + queue.length);
+              setStep("Importing " + (index + 1) + " of " + queue.length);
               try {
                 const result = await api<{
                   id: number | null;
@@ -720,21 +723,21 @@ function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
               refresh();
               throw new Error(
                 failures.join(" ") ||
-                  "Nenhuma página selecionada contém material de estudo.",
+                  "None of the selected pages contain study material.",
               );
             }
             refresh(
-              count(saved, "página salva", "páginas salvas") +
+              count(saved, "page saved", "pages saved") +
                 ". " +
                 (existing
                   ? count(
                       existing,
-                      "página já importada",
-                      "páginas já importadas",
+                      "page already imported",
+                      "pages already imported",
                     ) + ". "
                   : "") +
                 (failures.join(" ") ||
-                  "Escolha a página em que quer gerar sugestões."),
+                  "Choose a page to generate suggestions."),
             );
             close();
           });
@@ -747,11 +750,12 @@ function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
             onChange={(e) => setIncludeChildren(e.target.checked)}
             disabled={busy}
           />
-          Incluir subpáginas
+          Include subpages
         </label>
         <p className="note">
-          Depois de importar, escolha Gerar com IA na página desejada.
-          {mcp && " Você poderá incluir as imagens anexadas à página."}
+          After importing, select Generate with AI on the page you want to
+          study.
+          {mcp && " You can include images attached to the page."}
         </p>
         <Warning message={action.error} />
         <div className="actions right">
@@ -761,7 +765,7 @@ function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
             onClick={close}
             disabled={busy}
           >
-            Cancelar
+            Cancel
           </button>
           <button
             className="primary"
@@ -773,7 +777,7 @@ function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
                 {step}
               </>
             ) : (
-              "Importar " + count(picked.length, "página", "páginas")
+              "Import " + count(picked.length, "page", "pages")
             )}
           </button>
         </div>
@@ -794,7 +798,7 @@ function Generate({
     source.images > 0 && source.images <= 12,
   );
   return (
-    <Modal title="Gerar com IA" close={close}>
+    <Modal title="Generate with AI" close={close}>
       <form
         className="stack"
         onSubmit={(event) => {
@@ -806,19 +810,19 @@ function Generate({
           <Sparkles size={18} />
           <div>
             <strong>{source.title}</strong>
-            <p className="note">GPT-6.1 Terra · Raciocínio alto</p>
+            <p className="note">GPT-6.1 Terra · High reasoning effort</p>
           </div>
         </div>
         <p>
-          A OpenAI receberá esta nota e até 45 cartões ou sugestões
-          relacionados. A geração será cobrada na sua conta da API.
+          OpenAI will receive this note and up to 45 related cards or
+          suggestions. Your API account will be charged for this request.
         </p>
         {source.images > 0 &&
           (source.images > 12 ? (
             <p className="note">
-              Esta página tem {source.images} imagens. Para incluí-las, divida a
-              nota em páginas de até 12 imagens. Agora será usado apenas o
-              texto.
+              This page has {source.images} images. To include them, split the
+              note into pages with up to 12 images each. This request will use
+              only the text.
             </p>
           ) : (
             <label className="checkbox">
@@ -827,15 +831,14 @@ function Generate({
                 checked={images}
                 onChange={(event) => setImages(event.target.checked)}
               />
-              Incluir{" "}
-              {count(source.images, "imagem do Notion", "imagens do Notion")}
+              Include {count(source.images, "Notion image", "Notion images")}
             </label>
           ))}
         <p className="note">
-          Você pode acompanhar a geração em Minhas fontes. As sugestões só viram
-          cartões depois da sua aprovação.
+          Track progress in My sources. Suggestions become cards only after you
+          approve them.
         </p>
-        <FormButtons close={close} busy={false} label="Confirmar geração" />
+        <FormButtons close={close} busy={false} label="Confirm generation" />
       </form>
     </Modal>
   );
@@ -849,17 +852,17 @@ function Material({ source, close }: { source: Source; close: () => void }) {
   const [unlinked, filter] = useState(false);
   const missing = (p: Passage) => !p.cards.length && !p.suggestions.length;
   return (
-    <Modal title="Trechos da fonte" close={close}>
+    <Modal title="Source passages" close={close}>
       <div>
         <h3>{source.title}</h3>
         <p className="note">
-          O vínculo indica qual trecho foi usado em cada cartão. Uma ideia pode
-          aparecer em outros trechos também.
+          Each link shows which passage a card came from. The same idea may
+          appear in other passages.
         </p>
       </div>
       {source.changed && (
         <p className="warning">
-          A página mudou. Sincronize para ver a versão mais recente.
+          This page has changed. Sync to see the latest version.
         </p>
       )}
       <Warning message={error} retry={refresh} />
@@ -872,7 +875,7 @@ function Material({ source, close }: { source: Source; close: () => void }) {
               checked={unlinked}
               onChange={(e) => filter(e.target.checked)}
             />
-            Só trechos sem vínculo ({data.filter(missing).length} de{" "}
+            Unlinked passages only ({data.filter(missing).length} of{" "}
             {data.length})
           </label>
           <div className="passages">
@@ -883,20 +886,18 @@ function Material({ source, close }: { source: Source; close: () => void }) {
                   <p>{p.text}</p>
                   {p.cards.map((card, j) => (
                     <small key={j}>
-                      <b>Cartão</b> · {card}
+                      <b>Card</b> · {card}
                     </small>
                   ))}
                   {p.suggestions.map((card, j) => (
                     <small key={j}>
-                      <b>Sugestão</b> · {card}
+                      <b>Suggestion</b> · {card}
                     </small>
                   ))}
-                  {missing(p) && <small>Sem vínculo</small>}
+                  {missing(p) && <small>Unlinked</small>}
                 </article>
               ))}
-            {unlinked && !data.some(missing) && (
-              <p>Todos os trechos têm vínculos.</p>
-            )}
+            {unlinked && !data.some(missing) && <p>All passages have links.</p>}
           </div>
         </>
       )}
@@ -945,8 +946,8 @@ function SourceRow({
         );
         refresh(
           added
-            ? count(added, "sugestão criada.", "sugestões criadas.")
-            : "Nenhuma sugestão nova para esta nota.",
+            ? count(added, "suggestion created.", "suggestions created.")
+            : "No new suggestions for this note.",
         );
       } catch (err) {
         refresh();
@@ -971,16 +972,16 @@ function SourceRow({
             )}
           </strong>
           <small>
-            {deck?.title} · {count(source.cards, "cartão", "cartões")} ·{" "}
-            {count(source.pending, "sugestão", "sugestões")}
+            {deck?.title} · {count(source.cards, "card", "cards")} ·{" "}
+            {count(source.pending, "suggestion", "suggestions")}
             {source.images > 0 &&
-              " · " + count(source.images, "imagem", "imagens")}
+              " · " + count(source.images, "image", "images")}
           </small>
         </div>
         <button
           className="plain icon"
           disabled={busy}
-          aria-label="Remover fonte"
+          aria-label="Remove source"
           onClick={() => open({ remove: source })}
         >
           <Trash2 />
@@ -989,21 +990,21 @@ function SourceRow({
       <div className="source-sub">
         <div className="meta" role="status">
           {generating
-            ? "Gerando sugestões…"
+            ? "Generating suggestions…"
             : source.status === "revoked"
-              ? "Sem acesso. Cartões suspensos."
+              ? "Access lost. Linked cards are paused."
               : source.changed
-                ? "Alteração detectada. Sincronize esta página."
+                ? "Changes detected. Sync this page."
                 : source.status === "empty"
-                  ? "Sem conteúdo de estudo próprio. Importe as subpáginas."
+                  ? "No study material on this page. Import its subpages."
                   : failure
-                    ? "Geração interrompida"
+                    ? "Generation interrupted"
                     : pending
-                      ? "Pronta para gerar"
+                      ? "Ready to generate"
                       : source.pending
-                        ? "Sugestões disponíveis"
-                        : "Sem sugestões pendentes"}{" "}
-          · {notion ? "Sincronizada" : "Importada"} em{" "}
+                        ? "Suggestions available"
+                        : "No pending suggestions"}{" "}
+          · {notion ? "Synced" : "Imported"} on{" "}
           {formatTime(source.checked_at, user.timezone)}
         </div>
         <div className="actions">
@@ -1019,16 +1020,16 @@ function SourceRow({
                   );
                   refresh(
                     result.empty
-                      ? "A página não tem conteúdo de estudo próprio. Importe as subpáginas."
+                      ? "This page has no study material of its own. Import its subpages."
                       : result.changed
-                        ? "Conteúdo atualizado. Gere sugestões para a nova versão."
-                        : "Página sincronizada.",
+                        ? "Content updated. Generate suggestions for the new version."
+                        : "Page synced.",
                   );
                 })
               }
             >
               <RefreshCw size={15} />
-              Sincronizar
+              Sync
             </button>
           )}
           {!generating &&
@@ -1041,11 +1042,11 @@ function SourceRow({
                 onClick={() => setAsk(source)}
               >
                 <Sparkles size={15} />
-                Gerar com IA
+                Generate with AI
               </button>
             ) : (
               <a className="link" href="#/settings">
-                Configurar a chave da OpenAI <ArrowRight size={15} />
+                Set up OpenAI API key <ArrowRight size={15} />
               </a>
             ))}
           {!generating && pending && (
@@ -1054,7 +1055,7 @@ function SourceRow({
               disabled={busy}
               onClick={() => generate()}
             >
-              Ler pares ::
+              Read :: pairs
             </button>
           )}
           {source.status !== "revoked" && source.status !== "empty" && (
@@ -1062,7 +1063,7 @@ function SourceRow({
               className="plain compact"
               onClick={() => open({ passages: source })}
             >
-              Ver trechos
+              View passages
             </button>
           )}
           {source.pending > 0 &&
@@ -1072,7 +1073,7 @@ function SourceRow({
                 className="link"
                 href={"#/sources?tab=drafts&source=" + source.id}
               >
-                Analisar <ArrowRight size={15} />
+                Review <ArrowRight size={15} />
               </a>
             )}
           {busy && <Spinner />}
@@ -1123,7 +1124,7 @@ function Suggestion({
           {p.action === "create" && (
             <input
               type="checkbox"
-              aria-label={"Selecionar " + p.question}
+              aria-label={"Select " + p.question}
               checked={checked}
               onChange={select}
             />
@@ -1141,13 +1142,13 @@ function Suggestion({
       </div>
       {conflict && (
         <p className="warning">
-          O cartão anterior está suspenso. A substituição começará com
-          intervalos novos. Descartar mantém o anterior.
+          The previous card is paused. Its replacement will start with new
+          intervals. Discard this suggestion to keep the previous card.
         </p>
       )}
       {p.previous && (
         <p className="note">
-          Anterior · <MathText text={p.previous} />
+          Previous · <MathText text={p.previous} />
         </p>
       )}
       <h3>
@@ -1177,7 +1178,7 @@ function Suggestion({
             onClick={() => resolve([p.id], true)}
           >
             <Check size={16} />
-            Aprovar
+            Approve
           </button>
         )}
         <button
@@ -1186,7 +1187,7 @@ function Suggestion({
           onClick={() => open({ edit: p })}
         >
           <Pencil size={15} />
-          Editar
+          Edit
         </button>
         <button
           className="plain compact"
@@ -1194,7 +1195,7 @@ function Suggestion({
           onClick={() => resolve([p.id], false)}
         >
           <X size={15} />
-          Descartar
+          Discard
         </button>
       </div>
     </article>
@@ -1255,8 +1256,12 @@ export function Sources({
       check((c) => c.filter((id) => !ids.includes(id)));
       refresh(
         accept
-          ? count(ids.length, "cartão aprovado.", "cartões aprovados.")
-          : count(ids.length, "sugestão descartada.", "sugestões descartadas."),
+          ? count(ids.length, "card approved.", "cards approved.")
+          : count(
+              ids.length,
+              "suggestion discarded.",
+              "suggestions discarded.",
+            ),
       );
       open(null);
     });
@@ -1283,29 +1288,28 @@ export function Sources({
     );
   else if (overlay === "disconnect")
     modal = (
-      <Modal title="Desconectar o Notion?" close={close}>
+      <Modal title="Disconnect Notion?" close={close}>
         <form
           className="stack"
           onSubmit={(e) => {
             e.preventDefault();
             void action.run(async () => {
               await api("/notion/connection", "DELETE");
-              refresh("Notion desconectado.");
+              refresh("Notion disconnected.");
               close();
             });
           }}
         >
           <p>
-            As credenciais salvas serão removidas e os cartões vinculados
-            ficarão suspensos. Você pode reconectar ou remover a fonte mantendo
-            os cartões.
+            Memoraize will remove your saved credentials and pause linked cards.
+            You can reconnect or remove the source and keep the cards.
           </p>
           {dialogError}
           <FormButtons
             close={close}
             danger
             busy={action.busy}
-            label="Desconectar"
+            label="Disconnect"
           />
         </form>
       </Modal>
@@ -1314,7 +1318,7 @@ export function Sources({
     modal = <Material source={overlay.passages} close={close} />;
   else if (overlay && "edit" in overlay)
     modal = (
-      <Modal title="Editar sugestão" close={close}>
+      <Modal title="Edit suggestion" close={close}>
         <form
           className="stack"
           onSubmit={(e) => {
@@ -1332,28 +1336,28 @@ export function Sources({
           <FormButtons
             close={close}
             busy={action.busy}
-            label="Salvar e aprovar"
+            label="Save and approve"
           />
         </form>
       </Modal>
     );
   else if (overlay && "remove" in overlay)
     modal = (
-      <Modal title="Remover fonte?" close={close}>
+      <Modal title="Remove source?" close={close}>
         <form
           className="stack"
           onSubmit={(e) => {
             e.preventDefault();
             void action.run(async () => {
               await api(endpoint(overlay.remove) + "?keep=" + keep, "DELETE");
-              refresh("Fonte removida.");
+              refresh("Source removed.");
               close();
             });
           }}
         >
           <p>
-            Os trechos e as sugestões de “{overlay.remove.title}” serão
-            removidos do Memoraize. A página original ficará intacta.
+            Memoraize will remove passages and suggestions from “
+            {overlay.remove.title}”. The original page will stay intact.
           </p>
           <label className="checkbox">
             <input
@@ -1361,14 +1365,14 @@ export function Sources({
               checked={keep}
               onChange={(e) => setKeep(e.target.checked)}
             />
-            Manter os cartões aprovados na biblioteca
+            Keep approved cards in the library
           </label>
           {dialogError}
           <FormButtons
             close={close}
             danger
             busy={action.busy}
-            label={keep ? "Remover fonte" : "Remover fonte e cartões"}
+            label={keep ? "Remove source" : "Remove source and cards"}
           />
         </form>
       </Modal>
@@ -1377,20 +1381,20 @@ export function Sources({
     <>
       <div className="page-title between">
         <div>
-          <h1>Fontes</h1>
-          <p>Escolha as notas que vão virar cartões.</p>
+          <h1>Sources</h1>
+          <p>Choose which notes to turn into cards.</p>
         </div>
         <button className="secondary" onClick={() => open("text")}>
           <FileText size={18} />
-          Importar texto
+          Import text
         </button>
       </div>
       {authorizing && (
         <div className="warning">
-          A conexão não foi concluída. Tente novamente.
+          Couldn’t connect to Notion. Try again.
           <button
             className="icon plain"
-            aria-label="Fechar aviso"
+            aria-label="Dismiss notice"
             onClick={() => showNotice(false)}
           >
             <X />
@@ -1406,15 +1410,16 @@ export function Sources({
             <h3>Notion</h3>
             <p>
               {data.connection
-                ? "Conectado · " + data.connection.workspace
-                : "Importe páginas e acompanhe mudanças nas suas notas."}
+                ? "Connected · " + data.connection.workspace
+                : "Import pages and track changes to your notes."}
             </p>
             {data.connection && (
               <a className="link" href="#/settings">
-                {user.sync_days
-                  ? "Sincronização a cada " +
-                    count(user.sync_days, "dia", "dias")
-                  : "Sincronização manual"}{" "}
+                {user.sync_days === 1
+                  ? "Daily sync"
+                  : user.sync_days
+                    ? `Sync every ${user.sync_days} days`
+                    : "Manual sync"}{" "}
                 <ChevronRight size={15} />
               </a>
             )}
@@ -1431,12 +1436,12 @@ export function Sources({
               )}
               <button className="primary" onClick={() => open("pick")}>
                 <Plus size={17} />
-                Escolher páginas
+                Choose pages
               </button>
               <button
                 className="plain icon"
-                aria-label="Desconectar Notion"
-                title="Desconectar Notion"
+                aria-label="Disconnect Notion"
+                title="Disconnect Notion"
                 onClick={() => open("disconnect")}
               >
                 <Unlink2 />
@@ -1445,17 +1450,17 @@ export function Sources({
           ) : (
             <button className="primary" onClick={() => open("connect")}>
               <Link2 size={18} />
-              Conectar Notion
+              Connect Notion
             </button>
           )}
         </section>
       )}
       <div className="source-tabs">
         <a href="#/sources" aria-current={!tab ? "page" : undefined}>
-          Minhas fontes <b>{data.sources.length}</b>
+          My sources <b>{data.sources.length}</b>
         </a>
         <a href="#/sources?tab=drafts" aria-current={tab ? "page" : undefined}>
-          Sugestões <b>{data.proposals.length}</b>
+          Suggestions <b>{data.proposals.length}</b>
         </a>
       </div>
       {!overlay && dialogError}
@@ -1463,7 +1468,7 @@ export function Sources({
         <div className="stack">
           {filter > 0 && (
             <a className="link" href="#/sources?tab=drafts">
-              Ver todas as fontes
+              View all sources
             </a>
           )}
           {selectable.length > 0 && (
@@ -1480,7 +1485,7 @@ export function Sources({
                     )
                   }
                 />
-                Selecionar novos
+                Select new
               </label>
               <button
                 className="secondary compact"
@@ -1488,7 +1493,7 @@ export function Sources({
                 onClick={() => resolve(selected, true)}
               >
                 <CheckCheck size={17} />
-                Aprovar ({selected.length})
+                Approve ({selected.length})
               </button>
             </div>
           )}
@@ -1513,10 +1518,10 @@ export function Sources({
           ) : (
             <div className="panel empty">
               <Sparkles size={28} />
-              <h3>{generating ? "Geração em andamento" : "Tudo analisado"}</h3>
-              <p>Novas sugestões vão aparecer aqui.</p>
+              <h3>{generating ? "Generating suggestions" : "All caught up"}</h3>
+              <p>New suggestions will appear here.</p>
               <a className="link" href="#/sources">
-                Ver minhas fontes <ArrowRight size={15} />
+                View my sources <ArrowRight size={15} />
               </a>
             </div>
           )}
@@ -1539,13 +1544,12 @@ export function Sources({
           <span className="deck-icon mint">
             <NotebookText />
           </span>
-          <h3>Suas notas de estudo</h3>
+          <h3>Your study notes</h3>
           <p>
-            Conecte o Notion ou importe um texto. Você escolhe o que entra na
-            revisão.
+            Connect Notion or import text. You decide which cards to review.
           </p>
           <button className="link" onClick={() => open("text")}>
-            Importar primeira nota <ArrowRight size={16} />
+            Import your first note <ArrowRight size={16} />
           </button>
         </section>
       )}

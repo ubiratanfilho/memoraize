@@ -24,7 +24,8 @@ and time zone. Use invented examples for notes and answers. Follow the
 4. Run the [checks](docs/setup.md#checks). For an interface change, also
    try narrow and wide screens in light and dark themes.
 5. Open a pull request in English. Explain the change and list what you
-   verified. Use Brazilian Portuguese for interface text.
+   verified. Use US English for interface text, including accessible labels and errors.
+   Keep study content in the learner’s chosen language.
 
 Preserve private access and the manual review path without a provider key.
 Keep paid generation explicit, let the learner approve proposals and record

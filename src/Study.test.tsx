@@ -111,16 +111,16 @@ test("dictation fills an editable draft and only an explicit rating saves a revi
     );
     expect(host.textContent).toContain("First question");
     expect(host.querySelector(".card-chart")).toBeNull();
-    expect(host.textContent).not.toContain("Por voz");
+    expect(host.textContent).not.toContain("By voice");
     expect(getUserMedia).not.toHaveBeenCalled();
-    await act(async () => click("Ditar resposta"));
-    await act(async () => click("Pausar"));
+    await act(async () => click("Dictate answer"));
+    await act(async () => click("Pause"));
     expect(stop).toHaveBeenCalled();
     expect(uploads).toHaveLength(0);
-    await act(async () => click("Retomar"));
+    await act(async () => click("Resume"));
     expect(getUserMedia).toHaveBeenCalledTimes(1);
-    await act(async () => click("Ditar resposta"));
-    await act(async () => click("Transcrever"));
+    await act(async () => click("Dictate answer"));
+    await act(async () => click("Transcribe"));
     expect(uploads).toHaveLength(1);
     expect(uploads[0].type).toBe("audio/webm");
     const input = host.querySelector("textarea")!;
@@ -134,19 +134,19 @@ test("dictation fills an editable draft and only an explicit rating saves a revi
       value!.set!.call(input, "Resposta editada");
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await act(async () => click("Avaliar com IA"));
+    await act(async () => click("Grade with AI"));
     expect(checks).toEqual([{ answer: "Resposta editada", evaluate: true }]);
-    expect(host.textContent).toContain("Correta");
+    expect(host.textContent).toContain("Correct");
     expect(host.querySelector(".answer .card-chart")?.textContent).toContain(
       "Normal padrão",
     );
     expect(ratings).toHaveLength(0);
     await act(async () => {
-      click("Bom");
-      click("Fácil");
+      click("Good");
+      click("Easy");
     });
     expect(ratings).toEqual([{ attempt: "attempt-1", rating: 3 }]);
-    expect(host.textContent).toContain("1 revisão registrada");
+    expect(host.textContent).toContain("1 review recorded");
   } finally {
     await act(async () => root.unmount());
     host.remove();

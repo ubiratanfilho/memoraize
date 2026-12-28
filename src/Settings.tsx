@@ -40,27 +40,27 @@ function KeySettings({
       const next = await api<User>("/settings/openai", "PUT", { value });
       update(next);
       setKey("");
-      setMessage(value ? "Chave salva." : "Chave pessoal removida.");
+      setMessage(value ? "API key saved." : "Personal API key removed.");
     });
   }
   return (
     <section className="panel settings-section">
       <h2>
         <KeyRound size={21} />
-        Inteligência artificial
+        AI features
       </h2>
       <div className="inline">
         <span className={"tag " + (user.has_key ? "mint" : "gray")}>
           {user.custom_key
-            ? "Chave pessoal configurada"
+            ? "Using your personal API key"
             : user.has_key
-              ? "Chave do servidor configurada"
-              : "Sem chave"}
+              ? "Using the server API key"
+              : "No API key"}
         </span>
       </div>
       <p>
-        A geração de cartões, o ditado e a correção usam a API paga da OpenAI. A
-        geração usa o GPT-6.1 Terra com raciocínio alto.
+        Card generation, dictation and grading use the paid OpenAI API.
+        Memoraize generates cards with GPT-6.1 Terra at high reasoning effort.
       </p>
       {(!user.has_key || user.custom_key) && (
         <form
@@ -71,7 +71,7 @@ function KeySettings({
           }}
         >
           <label>
-            {user.custom_key ? "Substituir chave" : "Chave da API da OpenAI"}
+            {user.custom_key ? "Replace API key" : "OpenAI API key"}
             <input
               autoComplete="off"
               type="password"
@@ -83,8 +83,8 @@ function KeySettings({
             />
           </label>
           <p className="note">
-            A chave fica criptografada no servidor. Ela não volta para o
-            navegador depois de salva.
+            The server encrypts your key. Once saved, the key is never sent back
+            to your browser.
           </p>
           <div className="actions">
             <button
@@ -92,7 +92,7 @@ function KeySettings({
               disabled={busy || !key.trim()}
               type="submit"
             >
-              {busy ? <Spinner /> : <KeyRound size={17} />}Salvar chave
+              {busy ? <Spinner /> : <KeyRound size={17} />}Save key
             </button>
             {user.custom_key && (
               <button
@@ -101,7 +101,7 @@ function KeySettings({
                 className="link red"
                 onClick={() => store("")}
               >
-                Remover chave
+                Remove key
               </button>
             )}
           </div>
@@ -145,10 +145,10 @@ export function Settings({
     <div className="settings">
       <a className="link" href="#/">
         <ArrowLeft size={16} />
-        Voltar para hoje
+        Back to Today
       </a>
       <div className="page-title">
-        <h1>Configurações</h1>
+        <h1>Settings</h1>
       </div>
       <form
         id="preferences"
@@ -165,12 +165,12 @@ export function Settings({
         <section className="panel settings-section">
           <h2>
             <UserRound size={21} />
-            Sua conta
+            Your account
           </h2>
           <p>{user.email}</p>
           <div className="field-grid">
             <label>
-              Nome
+              Name
               <input
                 value={values.name}
                 required
@@ -180,7 +180,7 @@ export function Settings({
               />
             </label>
             <label>
-              Fuso horário
+              Time zone
               <select
                 value={values.timezone}
                 onChange={(e) => patch({ timezone: e.target.value })}
@@ -195,11 +195,11 @@ export function Settings({
         <section className="panel settings-section">
           <h2>
             <SlidersHorizontal size={21} />
-            Repetição espaçada
+            Spaced repetition
           </h2>
           <div className="field-grid">
             <label>
-              Cartões novos por dia
+              New cards per day
               <input
                 type="number"
                 min="0"
@@ -211,7 +211,7 @@ export function Settings({
               />
             </label>
             <label>
-              Retenção desejada (%)
+              Desired retention (%)
               <input
                 type="number"
                 min="70"
@@ -223,19 +223,19 @@ export function Settings({
             </label>
           </div>
           <p className="note">
-            O limite vale para todos os baralhos juntos. Use zero para rever
-            apenas os cartões já estudados. O FSRS começa em 90% de retenção.
-            Aumentar essa meta costuma gerar revisões mais frequentes.
+            This limit applies across all decks. Set it to zero to review only
+            cards you’ve already studied. FSRS starts at 90% retention. A higher
+            target usually means more frequent reviews.
           </p>
         </section>
         <section className="panel settings-section">
           <h2>
             <Languages size={21} />
-            Idioma e ditado
+            Language and dictation
           </h2>
           <div className="field-grid">
             <label>
-              Idioma de estudo
+              Study language
               <select
                 value={values.study_language}
                 onChange={(e) =>
@@ -245,15 +245,15 @@ export function Settings({
                   })
                 }
               >
-                <option value="pt-BR">Português (Brasil)</option>
-                <option value="en-US">Inglês (EUA)</option>
+                <option value="pt-BR">Portuguese (Brazil)</option>
+                <option value="en-US">English (US)</option>
               </select>
             </label>
           </div>
           <p className="note">
-            O idioma orienta a criação de cartões e a avaliação das respostas.
-            Ao concluir o ditado, o áudio é enviado à OpenAI para transcrição. O
-            Memoraize não salva gravações nem transcrições.
+            This language guides card generation and answer grading. When you
+            finish dictating, OpenAI receives your audio for transcription.
+            Memoraize saves neither recordings nor transcripts.
           </p>
         </section>
         <section className="panel settings-section">
@@ -262,20 +262,20 @@ export function Settings({
             Notion
           </h2>
           <label>
-            Sincronizar páginas selecionadas
+            Sync selected pages
             <select
               value={values.sync_days}
               onChange={(e) => patch({ sync_days: +e.target.value })}
             >
-              <option value={0}>Apenas quando eu pedir</option>
-              <option value={1}>Todos os dias</option>
-              <option value={7}>A cada 7 dias</option>
-              <option value={14}>A cada 14 dias</option>
+              <option value={0}>Manually</option>
+              <option value={1}>Every day</option>
+              <option value={7}>Every 7 days</option>
+              <option value={14}>Every 14 days</option>
             </select>
           </label>
           <p className="note">
-            A sincronização atualiza as notas e as referências às imagens. Em
-            Fontes, você escolhe quando gerar sugestões e quais cartões aprovar.
+            Syncing updates notes and image references. In Sources, you decide
+            when to generate suggestions and which cards to approve.
           </p>
         </section>
       </form>
@@ -284,7 +284,7 @@ export function Settings({
       <div className="between bottom-actions">
         <button className="plain red" onClick={logout}>
           <LogOut size={17} />
-          Sair da conta
+          Sign out
         </button>
         <button
           form="preferences"
@@ -293,7 +293,7 @@ export function Settings({
           disabled={busy}
         >
           {busy ? <Spinner /> : <Check size={17} />}
-          {saved ? "Salvo" : "Salvar alterações"}
+          {saved ? "Saved" : "Save changes"}
         </button>
       </div>
     </div>

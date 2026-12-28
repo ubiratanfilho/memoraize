@@ -50,7 +50,7 @@ function NotionRow({ page, ...selection }: Selection & { page: NotionPage }) {
   const isPage = page.kind === "page";
   const emoji = branch?.parent_emoji || page.emoji;
   const name = branch?.parent_title || page.title;
-  const label = (expanded ? "Recolher " : "Expandir ") + name;
+  const label = (expanded ? "Collapse " : "Expand ") + name;
 
   function fetchChildren(cursor?: string) {
     void action.run(async () => {
@@ -118,7 +118,7 @@ function NotionRow({ page, ...selection }: Selection & { page: NotionPage }) {
           <label className="checkbox">
             <input
               type="checkbox"
-              aria-label={"Selecionar " + page.title}
+              aria-label={"Select " + page.title}
               disabled={disabled}
               checked={picked.some((p) => p.id === page.id)}
               onChange={(e) => toggle(page, e.target.checked)}
@@ -141,7 +141,7 @@ function NotionRow({ page, ...selection }: Selection & { page: NotionPage }) {
             href={page.url}
             target="_blank"
             rel="noreferrer"
-            aria-label={"Abrir no Notion: " + name}
+            aria-label={`Open ${name} in Notion`}
           >
             <ExternalLink size={15} />
           </a>
@@ -154,7 +154,7 @@ function NotionRow({ page, ...selection }: Selection & { page: NotionPage }) {
         />
         {action.busy && !branch && (
           <p className="notion-tree-empty note" role="status">
-            <Spinner /> Buscando subpáginas…
+            <Spinner /> Loading subpages…
           </p>
         )}
         {branch && (
@@ -162,7 +162,7 @@ function NotionRow({ page, ...selection }: Selection & { page: NotionPage }) {
             {branch.pages.length ? (
               <NotionPageList pages={branch.pages} {...selection} />
             ) : (
-              <p className="notion-tree-empty note">Sem subpáginas.</p>
+              <p className="notion-tree-empty note">No subpages.</p>
             )}
             {branch.next_cursor && (
               <button
@@ -171,7 +171,7 @@ function NotionRow({ page, ...selection }: Selection & { page: NotionPage }) {
                 disabled={disabled || action.busy}
                 onClick={() => fetchChildren(branch.next_cursor!)}
               >
-                {action.busy ? "Buscando…" : "Carregar mais subpáginas"}
+                {action.busy ? "Searching…" : "Load more subpages"}
               </button>
             )}
           </>

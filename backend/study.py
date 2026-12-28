@@ -8,6 +8,7 @@ from psycopg.types.json import Jsonb
 
 from backend.auth import User
 from backend.charts import prepare_review
+from backend.connectors.notion import display_excerpt
 from backend.db import utc_now
 from backend.models import Check, Queue, RatingRequest, ReviewLimit, Undo
 
@@ -175,7 +176,7 @@ def next_card(body: Queue, user: User):
 def active_attempt(user: User, token: UUID):
     row = user.db.execute(
         f"""SELECT a.card_id,a.revealed_at,a.version,c.memory,c.due_at,
-            c.question,c.answer,c.criteria,c.visual,c.source_url,c.excerpt,s.title AS source_title
+            c.question,c.answer,c.criteria,c.visual,c.source_url,c.source_ref,c.excerpt,s.title AS source_title
         FROM attempts a JOIN cards c ON c.id=a.card_id
         LEFT JOIN sources s ON s.id=c.source_id
         WHERE a.id=%s AND a.member=%s AND c.member=a.member AND c.version=a.version
@@ -211,7 +212,7 @@ def check(attempt: UUID, body: Check, user: User):
         "answer": row["answer"],
         "visual": row["visual"],
         "criteria": row["criteria"],
-        "excerpt": row["excerpt"],
+        "excerpt": display_excerpt(row["source_ref"], row["excerpt"]),
         "source_url": row["source_url"],
         "source_title": row["source_title"],
         "verdict": verdict,

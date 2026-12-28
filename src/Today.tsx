@@ -33,19 +33,18 @@ function greeting(now: string, zone: string) {
     }).format(new Date(now)),
   );
   return hour < 5 || hour >= 18
-    ? "Boa noite"
+    ? "Good evening"
     : hour < 12
-      ? "Bom dia"
-      : "Boa tarde";
+      ? "Good morning"
+      : "Good afternoon";
 }
 function currentDate(date: string) {
-  const value = new Date(date + "T12:00:00Z").toLocaleDateString("pt-BR", {
+  return new Date(date + "T12:00:00Z").toLocaleDateString("en-US", {
     weekday: "long",
     day: "numeric",
     month: "long",
     timeZone: "UTC",
   });
-  return value[0].toUpperCase() + value.slice(1);
 }
 export function Today({
   home,
@@ -94,78 +93,77 @@ export function Today({
           href="#/progress"
           className="streak"
           aria-label={
-            count(home.streak, "dia", "dias") + " de sequência. Ver progresso"
+            count(home.streak, "day", "days") + " in a row. View progress"
           }
         >
           <Flame size={17} />
-          {count(home.streak, "dia", "dias")}
+          {count(home.streak, "day", "days")}
         </a>
       </div>
       <div className="today-layout">
         <div className="today-review">
-          <section className="review-card panel" aria-label="Revisão de hoje">
+          <section className="review-card panel" aria-label="Today’s review">
             {total > 0 ? (
               <>
                 <h2 className="review-total">
-                  <strong>{total}</strong> para revisar
+                  <strong>{total}</strong> to review
                 </h2>
                 <p className="review-counts">
-                  <span>{count(due, "revisão", "revisões")}</span>
-                  <span>{count(fresh, "novo", "novos")}</span>
+                  <span>{count(due, "review", "reviews")}</span>
+                  <span>{fresh} new</span>
                 </p>
                 {late > 0 && (
                   <p className="overdue">
-                    {count(late, "cartão", "cartões")} em atraso na fila
+                    {count(late, "card", "cards")} overdue
                   </p>
                 )}
                 <button
                   className="primary big start-review"
                   onClick={() => start(null)}
                 >
-                  Começar revisão <ArrowRight size={20} />
+                  Start review <ArrowRight size={20} />
                 </button>
               </>
             ) : (
               <>
                 <h2>
                   {limitReached
-                    ? "Limite diário atingido"
+                    ? "Daily limit reached"
                     : hasCards
-                      ? "Tudo em dia!"
-                      : "Seu primeiro cartão"}
+                      ? "All caught up!"
+                      : "Your first card"}
                 </h2>
                 <p className="review-empty">
                   {limitReached
-                    ? "O limite de " +
-                      count(home.review_limit, "pergunta", "perguntas") +
-                      " se renova à meia-noite."
+                    ? "Your limit of " +
+                      count(home.review_limit, "question", "questions") +
+                      " resets at midnight."
                     : !hasCards
-                      ? "Crie uma pergunta ou transforme suas notas em cartões."
+                      ? "Write a question or turn your notes into flashcards."
                       : waiting
                         ? tomorrow
-                          ? "Amanhã você poderá estudar até " +
-                            count(tomorrow, "cartão novo.", "cartões novos.")
-                          : "Cartões novos estão desativados nas configurações."
+                          ? "Tomorrow you can study up to " +
+                            count(tomorrow, "new card.", "new cards.")
+                          : "New cards are turned off in Settings."
                         : !next
-                          ? "Você já revisou tudo que estava disponível."
+                          ? "You’ve reviewed all available cards."
                           : null}
                   {next && !limitReached && (
                     <span className="next-review">
-                      Próxima revisão{" "}
-                      {formatNext(next, home.now, user.timezone)}.
+                      Next review {formatNext(next, home.now, user.timezone)}.
                     </span>
                   )}
                 </p>
                 <div className="actions">
                   <button className="primary" onClick={addCard}>
                     <Plus size={18} />
-                    Novo cartão
+                    New card
                   </button>
                   <a
                     className="btn secondary"
                     href={hasCards ? "#/progress" : "#/sources"}
                   >
-                    {hasCards ? "Ver progresso" : "Trazer notas"}
+                    {hasCards ? "View progress" : "Import notes"}
                   </a>
                 </div>
               </>
@@ -173,8 +171,8 @@ export function Today({
             <div className="between review-budget">
               <span>
                 {limitReached
-                  ? count(home.today, "respondida hoje", "respondidas hoje")
-                  : `${home.today} de ${home.review_limit} ${home.today === 1 ? "respondida" : "respondidas"}`}
+                  ? `${home.today} answered today`
+                  : `${home.today} of ${home.review_limit} answered`}
               </span>
               <button
                 className="link"
@@ -186,7 +184,7 @@ export function Today({
                 }}
               >
                 <Pencil size={14} />
-                Editar limite
+                Edit limit
               </button>
             </div>
           </section>
@@ -196,8 +194,8 @@ export function Today({
               <span>
                 {count(
                   home.proposals,
-                  "sugestão para analisar",
-                  "sugestões para analisar",
+                  "suggestion to review",
+                  "suggestions to review",
                 )}
               </span>
               <ChevronRight size={19} />
@@ -206,9 +204,9 @@ export function Today({
         </div>
         <section className="today-decks">
           <div className="section-head">
-            <h2>Seus baralhos</h2>
+            <h2>Your decks</h2>
             <a className="link" href="#/library">
-              Ver todos <ChevronRight size={15} />
+              View all <ChevronRight size={15} />
             </a>
           </div>
           {home.decks.slice(0, 6).map((d) => {
@@ -222,8 +220,8 @@ export function Today({
                   <div>
                     <h3>{d.title}</h3>
                     <div className="meta">
-                      {count(d.total, "cartão", "cartões")} <span>·</span>{" "}
-                      {count(d.learned, "visto", "vistos")}
+                      {count(d.total, "card", "cards")} <span>·</span>{" "}
+                      {d.learned} seen
                     </div>
                   </div>
                 </a>
@@ -231,9 +229,9 @@ export function Today({
                   <button
                     className="link deck-action"
                     aria-label={
-                      "Revisar " +
-                      count(available, "cartão", "cartões") +
-                      " de " +
+                      "Review " +
+                      count(available, "card", "cards") +
+                      " from " +
                       d.title
                     }
                     onClick={() => start(d.id)}
@@ -244,13 +242,13 @@ export function Today({
                   <a
                     className="deck-action"
                     href={href}
-                    title={capped ? "Limite diário atingido" : undefined}
+                    title={capped ? "Daily limit reached" : undefined}
                   >
                     {capped ? (
-                      "Limite atingido"
+                      "Limit reached"
                     ) : (
                       <>
-                        <Check size={16} /> Em dia
+                        <Check size={16} /> Up to date
                       </>
                     )}
                   </a>
@@ -258,14 +256,14 @@ export function Today({
                   <a
                     className="link deck-action"
                     href={href + "&create=1"}
-                    aria-label={"Criar cartão em " + d.title}
+                    aria-label={"Create a card in " + d.title}
                   >
-                    <Plus size={16} /> Criar
+                    <Plus size={16} /> Create
                   </a>
                 )}
                 <button
                   className="plain icon"
-                  aria-label={"Editar baralho " + d.title}
+                  aria-label={"Edit deck " + d.title}
                   onClick={() => editDeck(d)}
                 >
                   <Ellipsis size={18} />
@@ -276,22 +274,22 @@ export function Today({
           {home.decks.length < 3 && (
             <button className="add-deck" onClick={() => editDeck()}>
               <Plus size={20} />
-              Novo baralho
+              New deck
             </button>
           )}
         </section>
         <section className="today-week">
           <div className="section-head">
-            <h2>Últimos 7 dias</h2>
+            <h2>Last 7 days</h2>
             <a href="#/progress" className="link">
-              Ver progresso <ChevronRight size={15} />
+              View progress <ChevronRight size={15} />
             </a>
           </div>
           <Week home={home} />
         </section>
       </div>
       {limitOpen && (
-        <Modal title="Limite diário de perguntas" close={closeLimit}>
+        <Modal title="Daily question limit" close={closeLimit}>
           <form
             className="stack"
             onSubmit={(e) => {
@@ -302,16 +300,16 @@ export function Today({
                   review_limit: value,
                 });
                 setLimitOpen(false);
-                refresh("Limite diário salvo.");
+                refresh("Daily limit saved.");
               });
             }}
           >
             <p className="note">
-              O limite vale para todos os baralhos e inclui cartões novos e
-              revisões de cartões já estudados.
+              This limit applies across all decks. It includes new cards and
+              reviews of cards you’ve already studied.
             </p>
             <label>
-              Perguntas por dia
+              Questions per day
               <input
                 type="number"
                 name="limit"

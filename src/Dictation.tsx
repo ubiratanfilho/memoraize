@@ -43,7 +43,7 @@ export function Dictation({ insert }: { insert: (text: string) => void }) {
     if (current.current) return;
     setError("");
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      setError("O ditado não está disponível neste navegador.");
+      setError("This browser doesn’t support dictation.");
       return;
     }
     const mimeType = ["audio/webm", "audio/mp4", "audio/ogg"].find((format) =>
@@ -76,7 +76,7 @@ export function Dictation({ insert }: { insert: (text: string) => void }) {
         if (!capture.abort.signal.aborted) {
           cancel();
           setPhase(undefined);
-          setError("A gravação foi interrompida. Inicie o ditado novamente.");
+          setError("Recording stopped. Start dictation again.");
         }
       };
       recorder.onstop = async () => {
@@ -111,7 +111,7 @@ export function Dictation({ insert }: { insert: (text: string) => void }) {
       if (capture.abort.signal.aborted) return;
       cancel();
       setPhase(undefined);
-      setError("Não consegui gravar. Confira a permissão do microfone.");
+      setError("Couldn’t record audio. Check your microphone permissions.");
     }
   }
   function stop() {
@@ -121,14 +121,14 @@ export function Dictation({ insert }: { insert: (text: string) => void }) {
       setPhase("sending");
     }
   }
-  const label = phase === "recording" ? "Transcrever" : "Ditar resposta";
+  const label = phase === "recording" ? "Transcribe" : "Dictate answer";
   return (
     <div className="dictation">
       {phase && (
         <button
           className="plain icon"
           type="button"
-          aria-label="Cancelar ditado"
+          aria-label="Cancel dictation"
           onClick={() => {
             cancel();
             setPhase(undefined);
@@ -164,10 +164,10 @@ export function Dictation({ insert }: { insert: (text: string) => void }) {
         <p className="dictation-status note" role={error ? "alert" : "status"}>
           {error ||
             (phase === "opening"
-              ? "Abrindo microfone…"
+              ? "Starting microphone…"
               : phase === "sending"
-                ? "Transcrevendo…"
-                : "Gravando por até 90 s. O áudio será enviado à OpenAI ao concluir.")}
+                ? "Transcribing…"
+                : "Record up to 90 seconds. When you finish, your audio will be sent to OpenAI.")}
         </p>
       )}
     </div>

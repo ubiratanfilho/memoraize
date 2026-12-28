@@ -72,20 +72,29 @@ function render(data: Home) {
       />,
     ),
   );
-  return host.querySelector<HTMLElement>('[aria-label="Revisão de hoje"]')!;
+  return host.querySelector<HTMLElement>('[aria-label="Today’s review"]')!;
 }
+
+test("the interface stays in English while studying a Portuguese deck", () => {
+  render(home);
+  expect(host.querySelector("h1")!.textContent).toBe("Good morning, Marina");
+  expect(host.textContent).toContain("Sunday, December 27");
+  expect(host.querySelector(".bars .present")?.getAttribute("title")).toBe(
+    "Dec 27, 2026",
+  );
+  expect(host.querySelector(".deck-info h3")!.textContent).toBe("Estatística");
+});
 
 test("the review card prioritizes due cards within the daily budget and keeps both start actions", () => {
   const card = render(home);
-  expect(host.querySelector("h1")!.textContent).toBe("Bom dia, Marina");
-  expect(card.textContent).toContain("18 para revisar");
-  expect(card.textContent).toContain("12 revisões");
-  expect(card.textContent).toContain("6 novos");
-  expect(card.textContent).toContain("6 de 24 respondidas");
+  expect(card.textContent).toContain("18 to review");
+  expect(card.textContent).toContain("12 reviews");
+  expect(card.textContent).toContain("6 new");
+  expect(card.textContent).toContain("6 of 24 answered");
   card.querySelector("button")!.click();
   host
     .querySelector<HTMLButtonElement>(
-      '[aria-label="Revisar 18 cartões de Estatística"]',
+      '[aria-label="Review 18 cards from Estatística"]',
     )!
     .click();
   expect(start.mock.calls).toEqual([[null], [5]]);
@@ -93,12 +102,12 @@ test("the review card prioritizes due cards within the daily budget and keeps bo
 
 test("lowering the limit below today's work separates the count from the new cap", () => {
   const card = render({ ...home, review_limit: 5, remaining: 0 });
-  expect(card.textContent).toContain("Limite diário atingido");
-  expect(card.textContent).toContain("5 perguntas");
-  expect(card.textContent).toContain("6 respondidas hoje");
-  expect(card.textContent).toContain("Editar limite");
-  expect(card.textContent).not.toContain("Começar revisão");
-  expect(host.querySelector('button[aria-label^="Revisar "]')).toBeNull();
+  expect(card.textContent).toContain("Daily limit reached");
+  expect(card.textContent).toContain("5 questions");
+  expect(card.textContent).toContain("6 answered today");
+  expect(card.textContent).toContain("Edit limit");
+  expect(card.textContent).not.toContain("Start review");
+  expect(host.querySelector('button[aria-label^="Review "]')).toBeNull();
 });
 
 test("an empty library offers card creation and note import", () => {
@@ -108,7 +117,7 @@ test("an empty library offers card creation and note import", () => {
     today: 0,
     remaining: 24,
   });
-  expect(card.textContent).toContain("Novo cartão");
+  expect(card.textContent).toContain("New card");
   expect(card.querySelector("a")!.hash).toBe("#/sources");
-  expect(card.textContent).not.toContain("Começar revisão");
+  expect(card.textContent).not.toContain("Start review");
 });

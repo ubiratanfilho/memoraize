@@ -6,6 +6,11 @@ next review. Each installation has one learner and its own PostgreSQL database.
 
 [Try a card](#a-review) · [Run locally](#quick-start) · [How it works](docs/architecture.md) · [Contribute](CONTRIBUTING.md) · [AGPLv3](LICENSE.txt)
 
+The interface is in English. In **Settings**, choose **Portuguese (Brazil)**
+or **English (US)** as your **Study language** for card generation and grading.
+
+*The screenshots show the sample decks in an earlier Portuguese version.*
+
 ![Memoraize in dark mode. One review completed, four cards left today and three starter decks.](docs/screenshots/overview.jpg)
 
 ## A review
@@ -26,16 +31,12 @@ Dividing by the 200 alerts gives 40% precision.
   <img src="docs/screenshots/recall-answer.jpg" width="39%" alt="The reference answer and four possible review intervals appear after reveal.">
 </p>
 
-Suppose you got it right after a long pause. **Difícil** (Hard) would bring
+Suppose you got it right after a long pause. **Hard** would bring
 this new card back in 5 minutes and 30 seconds. If you needed the answer to
-remember the denominator, choose **De novo** (Again). In this example that
+remember the denominator, choose **Again**. In this example that
 means 1 minute. Only your rating changes the schedule.
 
 </details>
-
-The screenshots show a local installation with the built-in examples.
-The interface is in Brazilian Portuguese. You can generate and grade cards
-in Portuguese or English.
 
 ## Quick start
 
@@ -50,9 +51,9 @@ cat .env.docker/invitation
 ```
 
 1. Open [127.0.0.1:8000](http://127.0.0.1:8000). Paste the private code
-   into **Código de convite** and create the owner account.
-2. Choose **Experimentar com 12 cartões**, then **Começar revisão**.
-3. Type an answer or recall it silently. Choose **Mostrar resposta** and
+   into **Invitation code** and create the owner account.
+2. Choose **Try 12 sample cards**, then **Start review**.
+3. Type an answer or recall it silently. Choose **Show answer** and
    rate your recall with the buttons or keys **1–4**.
 
 Run `docker compose down` to stop. Run `./start.sh` again to resume.

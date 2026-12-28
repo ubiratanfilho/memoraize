@@ -87,27 +87,27 @@ test("AI drafting requires confirmation and sends only the selection and version
       return result;
     },
   );
-  expect(host.textContent).toContain("Pronta para gerar");
-  await click("Gerar com IA");
+  expect(host.textContent).toContain("Ready to generate");
+  await click("Generate with AI");
   expect(host.textContent).toContain("GPT-6.1 Terra");
-  expect(host.textContent).toContain("cobrada");
-  expect(host.textContent).toContain("Incluir 9 imagens do Notion");
+  expect(host.textContent).toContain("will be charged");
+  expect(host.textContent).toContain("Include 9 Notion images");
   const imageChoice = () =>
     host.querySelector<HTMLInputElement>('dialog input[type="checkbox"]')!;
   expect(imageChoice().checked).toBe(true);
-  await click("Cancelar");
+  await click("Cancel");
   expect(requests).toHaveLength(0);
-  await click("Gerar com IA");
+  await click("Generate with AI");
   await act(async () => imageChoice().click());
-  await click("Confirmar geração");
+  await click("Confirm generation");
   expect(requests).toEqual([
     { revision: "rev1", previous_generation: null, include_images: false },
   ]);
-  expect(host.textContent).toContain("Gerando sugestões…");
+  expect(host.textContent).toContain("Generating suggestions…");
   expect(host.querySelector("dialog")).toBeNull();
-  expect(host.textContent).not.toContain("Gerar com IA");
+  expect(host.textContent).not.toContain("Generate with AI");
   await act(async () => complete(Response.json({ added: 2 })));
-  expect(refresh).toHaveBeenCalledWith("2 sugestões criadas.");
+  expect(refresh).toHaveBeenCalledWith("2 suggestions created.");
   expect(requests).toHaveLength(1);
 });
 
@@ -131,31 +131,31 @@ test("importing a Notion index saves its child without starting a paid request",
       );
     },
   );
-  await click("Escolher páginas");
+  await click("Choose pages");
   const checkbox = host.querySelector<HTMLInputElement>(
-    '[aria-label="Selecionar Statistics"]',
+    '[aria-label="Select Statistics"]',
   )!;
   await act(async () => checkbox.click());
-  await click("Importar 1 página");
+  await click("Import 1 page");
   expect(requests).toEqual([
     "/api/notion/browse?section=private",
     "/api/sources",
     "/api/sources",
   ]);
   expect(refresh).toHaveBeenCalledWith(
-    "1 página salva. Escolha a página em que quer gerar sugestões.",
+    "1 page saved. Choose a page to generate suggestions.",
   );
 });
 
 test("manual pairs still work without an API key", async () => {
   const request = vi.fn(async () => Response.json({ added: 1 }));
   const { host, click, refresh } = await renderSources(false, request);
-  expect(host.textContent).toContain("Configurar a chave da OpenAI");
-  expect(host.textContent).not.toContain("Gerar com IA");
-  await click("Ler pares ::");
+  expect(host.textContent).toContain("Set up OpenAI API key");
+  expect(host.textContent).not.toContain("Generate with AI");
+  await click("Read :: pairs");
   expect(request).toHaveBeenCalledExactlyOnceWith(
     "/api/sources/22/generate?method=manual",
     expect.objectContaining({ method: "POST", body: undefined }),
   );
-  expect(refresh).toHaveBeenCalledWith("1 sugestão criada.");
+  expect(refresh).toHaveBeenCalledWith("1 suggestion created.");
 });

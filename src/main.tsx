@@ -40,10 +40,10 @@ if (invitation) history.replaceState(null, "", location.pathname);
 let callback = new URLSearchParams(location.search).get("notion");
 if (callback) history.replaceState(null, "", location.pathname + "#/sources");
 const nav = [
-  { path: "/", name: "Hoje", icon: House },
-  { path: "/library", name: "Biblioteca", icon: LibraryBig },
-  { path: "/sources", name: "Fontes", icon: NotebookText },
-  { path: "/progress", name: "Progresso", icon: BarChart3 },
+  { path: "/", name: "Today", icon: House },
+  { path: "/library", name: "Library", icon: LibraryBig },
+  { path: "/sources", name: "Sources", icon: NotebookText },
+  { path: "/progress", name: "Progress", icon: BarChart3 },
 ];
 
 function Application({
@@ -148,9 +148,9 @@ function Application({
   }, [notice]);
   useEffect(() => {
     const title = session
-      ? "Revisão"
+      ? "Review"
       : path === "/settings"
-        ? "Configurações"
+        ? "Settings"
         : nav.find((n) => n.path === path)?.name;
     document.title = (title ? title + " · " : "") + "Memoraize";
   }, [path, session]);
@@ -202,10 +202,10 @@ function Application({
     <>
       <header className="app-nav">
         <div className="nav-inner">
-          <a href="#/" aria-label="Memoraize, início">
+          <a href="#/" aria-label="Memoraize home">
             <Brand />
           </a>
-          <nav aria-label="Navegação principal">
+          <nav aria-label="Main navigation">
             {nav.map(({ path: target, name, icon: Icon }) => (
               <a
                 href={"#" + target}
@@ -224,17 +224,17 @@ function Application({
             <ThemeToggle />
             <button
               className="primary new-card"
-              aria-label="Novo cartão"
+              aria-label="New card"
               disabled={!home}
               onClick={addCard}
             >
               <Plus size={24} />
-              <span>Novo cartão</span>
+              <span>New card</span>
             </button>
             <div className="profile" ref={profile}>
               <button
                 className="avatar"
-                aria-label="Menu da conta"
+                aria-label="Account menu"
                 aria-expanded={menu}
                 onClick={() => setMenu(!menu)}
               >
@@ -249,11 +249,11 @@ function Application({
                   </div>
                   <a href="#/settings" onClick={() => setMenu(false)}>
                     <Settings2 size={17} />
-                    Configurações
+                    Settings
                   </a>
                   <button className="plain" onClick={logout}>
                     <LogOut size={17} />
-                    Sair
+                    Sign out
                   </button>
                 </div>
               )}
@@ -265,21 +265,21 @@ function Application({
         {outdated && (
           <aside className="update-notice" role="status">
             <span>
-              Há uma nova versão do Memoraize. Salve suas alterações antes de
-              atualizar.
+              A new version of Memoraize is available. Save your changes before
+              refreshing.
             </span>
             <button
               type="button"
               className="secondary compact"
               onClick={() => location.reload()}
             >
-              <RefreshCw size={15} /> Atualizar página
+              <RefreshCw size={15} /> Refresh page
             </button>
           </aside>
         )}
         {logoutError && <Warning message={logoutError} />}
         {error && <Warning message={error} retry={retry} />}
-        {!home && !error && <Loading text="Preparando seus cartões…" />}
+        {!home && !error && <Loading text="Preparing your cards…" />}
         {home &&
           (path === "/library" ? (
             <Library
@@ -322,7 +322,7 @@ function Application({
           ))}
         {home && (
           <footer>
-            <a href="#/settings">Configurações</a> <span>·</span>
+            <a href="#/settings">Settings</a> <span>·</span>
             <SourceLinks />
           </footer>
         )}
@@ -351,7 +351,7 @@ function Application({
           <span>{notice}</span>
           <button
             className="plain icon"
-            aria-label="Dispensar"
+            aria-label="Dismiss"
             onClick={() => setNotice("")}
           >
             <X />
@@ -392,7 +392,7 @@ function App() {
         {error ? (
           <Warning message={error} retry={load} />
         ) : (
-          <Loading text="Abrindo seu espaço…" />
+          <Loading text="Opening your study space…" />
         )}
       </main>
     );

@@ -48,9 +48,22 @@ def test_private_signup_and_credentials(client):
     assert client.post("/api/login", json=ACCOUNT).is_success
 
 
+def test_empty_setup_starts_with_an_english_deck(client):
+    account = {**ACCOUNT, "name": "Learner", "invitation": INVITE}
+    assert client.post("/api/register", json=account).is_success
+    assert client.post("/api/setup", json={"samples": False}).is_success
+    decks = client.get("/api/home").json()["decks"]
+    assert [deck["title"] for deck in decks] == ["General"]
+
+
 def test_review_checks_undo_and_duplicate_delivery(logged):
     home = logged.get("/api/home").json()
     assert sum(d["fresh"] for d in home["decks"]) == 12
+    assert {d["title"] for d in home["decks"]} == {
+        "Machine Learning",
+        "English",
+        "Memory Science",
+    }
     q = get_attempt(logged)
     assert "answer" not in q
     a = q["attempt"]
