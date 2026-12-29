@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -105,6 +106,7 @@ class CardRemoval(Payload):
 class Queue(Payload):
     deck_id: int | None = None
     skip: list[int] = Field(default_factory=list, max_length=1000)
+    infinite_on: date | None = None
 
 
 class Check(Payload):
@@ -115,6 +117,7 @@ class Check(Payload):
 class RatingRequest(Payload):
     attempt: UUID
     rating: int = Field(ge=1, le=4, strict=True)
+    infinite_on: date | None = None
 
 
 class Undo(Payload):

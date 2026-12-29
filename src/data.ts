@@ -72,7 +72,11 @@ export type Card = Draft & {
   source_title: string | null;
   excerpt: string | null;
 };
-export type SessionPlan = { deck: number | null; size: number };
+export type SessionPlan = {
+  deck: number | null;
+  size: number;
+  infiniteOn?: string;
+};
 export type Start = (deck: number | null) => void;
 export type Refresh = (notice?: string) => void;
 export type Feedback = {
@@ -133,6 +137,8 @@ const messages: Record<string, string> = {
   audio_large: "This recording is too large. Try a shorter answer.",
   daily_limit: "You’ve reached today’s limit for new cards.",
   review_limit: "You’ve reached your daily question limit.",
+  infinite_unavailable:
+    "Infinite mode has ended. Reload the queue to continue.",
   cannot_undo:
     "You can only undo the most recent review if the card hasn’t been edited since.",
   source_changed:
@@ -294,20 +300,23 @@ export function useAction() {
 export function count(n: number, one: string, many: string) {
   return n + " " + (n === 1 ? one : many);
 }
-export function totalDue(
-  decks: Deck[],
-  { available, remaining }: Pick<Home, "available" | "remaining">,
-) {
-  const due = Math.min(
-    remaining,
-    decks.reduce((n, d) => n + d.due, 0),
-  );
-  const fresh = Math.min(
-    remaining - due,
+export function totalDue(home: Home, deck: number | null) {
+  const { available, remaining } = home;
+  const decks =
+    deck === null ? home.decks : home.decks.filter((d) => d.id === deck);
+  const reviews = decks.reduce((n, d) => n + d.due, 0);
+  const newCards = Math.min(
     available,
     decks.reduce((n, d) => n + d.fresh, 0),
   );
-  return { due, fresh, total: due + fresh };
+  const due = Math.min(remaining, reviews);
+  const fresh = Math.min(remaining - due, newCards);
+  return {
+    due,
+    fresh,
+    total: due + fresh,
+    canContinue: remaining === 0 && reviews + newCards > 0,
+  };
 }
 export function interval(seconds: number) {
   if (seconds < 60) return "<1 min";

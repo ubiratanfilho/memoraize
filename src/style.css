@@ -1993,6 +1993,12 @@ footer a:hover,
   font: 500 13px var(--mono);
   flex-shrink: 0;
 }
+.session-progress .infinite-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+}
 .session-progress .between {
   min-height: 46px;
 }

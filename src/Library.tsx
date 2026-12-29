@@ -5,6 +5,7 @@ import {
   Check,
   ChevronRight,
   FolderPlus,
+  Infinity as InfinityIcon,
   LibraryBig,
   Pause,
   Pencil,
@@ -495,7 +496,7 @@ export function Library({
       inline: "nearest",
     });
   }, [selected]);
-  const total = totalDue(deck ? [deck] : home.decks, home).total;
+  const { total, canContinue } = totalDue(home, deck?.id ?? null);
   const summary = useResource<Record<Recall, number>>(
     "/cards/summary" + (deck ? "?deck_id=" + deck.id : ""),
     revision,
@@ -625,10 +626,17 @@ export function Library({
               </button>
             )}
           </div>
-          {total > 0 && (
+          {(total > 0 || canContinue) && (
             <button className="primary" onClick={() => start(deck?.id ?? null)}>
-              <Play size={16} fill="currentColor" />
-              Review {total}
+              {canContinue ? (
+                <>
+                  <InfinityIcon size={18} /> Infinite mode
+                </>
+              ) : (
+                <>
+                  <Play size={16} fill="currentColor" /> Review {total}
+                </>
+              )}
             </button>
           )}
         </div>

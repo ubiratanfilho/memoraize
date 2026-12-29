@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -29,6 +29,19 @@ def daily_counts(user: User, since: datetime):
         FROM reviews WHERE member=%s AND reviewed_at>=%s AND undone_at IS NULL""",
         (user.id, since),
     ).fetchone()
+
+
+def check_review_limits(user: User, now: datetime, infinite_on: date | None) -> bool:
+    """Enforce the question limit and return whether a new card is allowed."""
+    midnight = day_start(now, user.profile["timezone"])
+    usage = daily_counts(user, midnight)
+    reached = usage["today"] >= user.profile["review_limit"]
+    if infinite_on is not None:
+        if not reached or infinite_on != midnight.date():
+            raise HTTPException(409, "infinite_unavailable")
+    elif reached:
+        raise HTTPException(409, "review_limit")
+    return usage["new_today"] < user.profile["daily_limit"]
 
 
 def outcomes(row: dict, now: datetime, retention: int):
@@ -139,10 +152,7 @@ def next_card(body: Queue, user: User):
     with user.db.transaction():
         user.lock()
         now = utc_now()
-        usage = daily_counts(user, day_start(now, user.profile["timezone"]))
-        if usage["today"] >= user.profile["review_limit"]:
-            raise HTTPException(409, "review_limit")
-        new_allowed = usage["new_today"] < user.profile["daily_limit"]
+        new_allowed = check_review_limits(user, now, body.infinite_on)
         next_row = user.db.execute(
             f"""SELECT c.id AS card_id,c.version,c.question,c.answer,c.criteria,c.visual,
             c.deck_id,d.title,d.color,
@@ -241,10 +251,8 @@ def rate(body: RatingRequest, user: User):
         if not row["revealed_at"]:
             raise HTTPException(409, "reveal_first")
         now = utc_now()
-        usage = daily_counts(user, day_start(now, user.profile["timezone"]))
-        if usage["today"] >= user.profile["review_limit"]:
-            raise HTTPException(409, "review_limit")
-        if row["memory"] is None and usage["new_today"] >= user.profile["daily_limit"]:
+        new_allowed = check_review_limits(user, now, body.infinite_on)
+        if row["memory"] is None and not new_allowed:
             raise HTTPException(409, "daily_limit")
         state = outcomes(row, now, user.profile["retention"])[body.rating]
         data = Jsonb(state.to_dict())
