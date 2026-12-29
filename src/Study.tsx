@@ -6,6 +6,7 @@ import {
   CircleHelp,
   CornerDownLeft,
   Ellipsis,
+  Infinity as InfinityIcon,
   Keyboard,
   Pause,
   Pencil,
@@ -20,13 +21,16 @@ import {
   ApiError,
   count,
   type Feedback,
+  type Home,
   interval,
   type Prompt,
   type Rating,
   ratings,
   type Result,
   type SessionPlan,
+  totalDue,
   type User,
+  useResource,
 } from "./data";
 import {
   Brand,
@@ -64,14 +68,20 @@ export function Study({
   const [error, setError] = useState("");
   const [reload, setReload] = useState(false);
   const [limitReached, setLimitReached] = useState(false);
+  const [infiniteOn, setInfiniteOn] = useState(plan.infiniteOn);
   const [paused, setPaused] = useState(false);
-  const [last, setLast] = useState<number[]>([]);
+  const [last, setLast] = useState<{ id: number; infiniteOn?: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [skipped, setSkipped] = useState<number[]>([]);
   const [help, setHelp] = useState(false);
   const [reviewAgain, setReviewAgain] = useState(false);
   const lock = useRef(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const summary = useResource<Home>(limitReached ? "/home" : null);
+  const day =
+    limitReached && !summary.loading && !summary.error
+      ? summary.data
+      : undefined;
   const canEvaluate = user.has_key && !!answer.trim();
   const canDictate = user.has_key && !paused && !help;
   const completion = last.length;
@@ -100,6 +110,10 @@ export function Study({
         setQuestion(null);
         return;
       }
+      if (e instanceof ApiError && e.code === "infinite_unavailable") {
+        setInfiniteOn(undefined);
+        setQuestion(undefined);
+      }
       setReload(
         e instanceof ApiError &&
           ["stale_card", "daily_limit", "cannot_undo"].includes(e.code),
@@ -110,9 +124,10 @@ export function Study({
       setBusy(false);
     }
   }
-  async function next(skip: number[]) {
+  async function next(skip: number[], date: string | undefined) {
     setQuestion(undefined);
     setLimitReached(false);
+    setInfiniteOn(date);
     setAnswer("");
     setResult(undefined);
     setClarify("");
@@ -120,12 +135,13 @@ export function Study({
     const value = await api<Prompt | null>("/review/next", "POST", {
       deck_id: plan.deck,
       skip,
+      infinite_on: date,
     });
     setQuestion(value);
     if (value) window.scrollTo(0, 0);
   }
   useEffect(() => {
-    void perform(() => next([]));
+    void perform(() => next([], plan.infiniteOn));
   }, []);
   function check(evaluate: boolean) {
     if (!question) return;
@@ -150,19 +166,19 @@ export function Study({
       const accepted = await api<{ review_id: number }>(
         "/review/rate",
         "POST",
-        { attempt: question.attempt, rating },
+        { attempt: question.attempt, rating, infinite_on: infiniteOn },
       );
-      setLast([...last, accepted.review_id]);
-      await next(skipped);
+      setLast([...last, { id: accepted.review_id, infiniteOn }]);
+      await next(skipped, infiniteOn);
     });
   }
   function undo() {
     const latest = last.at(-1);
     if (!latest) return;
     void perform(async () => {
-      await api("/review/undo", "POST", { review_id: latest });
+      await api("/review/undo", "POST", { review_id: latest.id });
       setLast(last.slice(0, -1));
-      await next(skipped);
+      await next(skipped, latest.infiniteOn);
     });
   }
   function skip() {
@@ -170,7 +186,7 @@ export function Study({
     void perform(async () => {
       const ids = [...skipped, question.id];
       setSkipped(ids);
-      await next(ids);
+      await next(ids, infiniteOn);
     });
   }
   useEffect(() => {
@@ -246,19 +262,27 @@ export function Study({
                 <DeckIcon color={question.color} />
                 <strong>{question.title}</strong>
               </div>
-              <small>
-                {completion + 1} of {expected}
-              </small>
+              {infiniteOn ? (
+                <small className="infinite-mode">
+                  <InfinityIcon size={18} /> Infinite mode
+                </small>
+              ) : (
+                <small>
+                  {completion + 1} of {expected}
+                </small>
+              )}
             </div>
-            <progress
-              aria-label="Current card"
-              max={expected}
-              value={completion + 1}
-              style={{
-                maskSize:
-                  expected <= 40 ? 100 / expected + "% 100%" : undefined,
-              }}
-            />
+            {!infiniteOn && (
+              <progress
+                aria-label="Current card"
+                max={expected}
+                value={completion + 1}
+                style={{
+                  maskSize:
+                    expected <= 40 ? 100 / expected + "% 100%" : undefined,
+                }}
+              />
+            )}
           </div>
         )}
         <Warning message={error} />
@@ -266,7 +290,7 @@ export function Study({
           <button
             className="secondary center"
             disabled={busy}
-            onClick={() => void perform(() => next(skipped))}
+            onClick={() => void perform(() => next(skipped, infiniteOn))}
           >
             Reload queue
           </button>
@@ -286,20 +310,38 @@ export function Study({
                   ? "Session complete"
                   : "All caught up!"}
             </h1>
-            <p>
-              {count(last.length, "review recorded", "reviews recorded")}
-              {skipped.length
-                ? " · " + count(skipped.length, "card skipped", "cards skipped")
-                : ""}
-            </p>
+            {limitReached && summary.loading ? (
+              <Loading text="Checking for more cards…" />
+            ) : (
+              <p>
+                {day
+                  ? `${day.today} answered today`
+                  : count(last.length, "review recorded", "reviews recorded")}
+                {skipped.length
+                  ? " · " +
+                    count(skipped.length, "card skipped", "cards skipped")
+                  : ""}
+              </p>
+            )}
+            {limitReached && (
+              <Warning message={summary.error} retry={summary.refresh} />
+            )}
             <div className="actions">
+              {day && totalDue(day, plan.deck).canContinue && (
+                <button
+                  className="secondary"
+                  onClick={() => void perform(() => next(skipped, day.date))}
+                >
+                  <InfinityIcon size={19} /> Infinite mode
+                </button>
+              )}
               {skipped.length > 0 && !limitReached && (
                 <button
                   className="secondary"
                   onClick={() =>
                     void perform(() => {
                       setSkipped([]);
-                      return next([]);
+                      return next([], infiniteOn);
                     })
                   }
                 >
@@ -307,7 +349,7 @@ export function Study({
                 </button>
               )}
               <button className="primary" onClick={exit}>
-                Back to Today <ArrowRight size={17} />
+                Finish review <ArrowRight size={17} />
               </button>
             </div>
           </section>
@@ -568,6 +610,12 @@ export function Study({
               forgot or needed a hint, choose Again. If you got it right, choose
               Hard, Good or Easy based on how much effort it took.
             </p>
+            {infiniteOn && (
+              <p>
+                Infinite mode ends when you run out of due reviews and new cards
+                allowed in Settings. Each rating still counts.
+              </p>
+            )}
             {user.has_key && (
               <p>
                 To dictate your answer, use the microphone and tap Transcribe.

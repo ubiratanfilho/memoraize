@@ -204,6 +204,94 @@ def test_total_daily_limit_across_devices_and_decks(logged, monkeypatch):
     other.close()
 
 
+def test_infinite_mode_after_signing_back_in(logged, monkeypatch):
+    from backend import study
+
+    now = datetime(2026, 12, 26, 15, 0, tzinfo=UTC)
+    monkeypatch.setattr(study, "utc_now", lambda: now)
+    with transaction() as db:
+        db.execute("UPDATE members SET daily_limit=6")
+    for _ in range(5):
+        attempt = get_attempt(logged)["attempt"]
+        reveal(logged, attempt)
+        assert rate(logged, attempt, 4).is_success
+    assert logged.post("/api/logout").is_success
+
+    with TestClient(app, headers={"x-memoraize": "1"}) as other:
+        assert other.post("/api/login", json=ACCOUNT).is_success
+        home = other.get("/api/home").json()
+        assert home["today"] == home["review_limit"] == 5
+        assert home["remaining"] == 0 and home["available"] == 1
+        assert (
+            other.post("/api/review/next", json={}).json()["detail"] == "review_limit"
+        )
+
+        mode = {"infinite_on": home["date"]}
+        deck = home["decks"][-1]["id"]
+        queue = {**mode, "deck_id": deck}
+        extra = other.post("/api/review/next", json=queue).json()
+        assert extra["fresh"] and extra["deck_id"] == deck
+        pending = other.post(
+            "/api/review/next", json={**queue, "skip": [extra["id"]]}
+        ).json()
+        assert pending["id"] != extra["id"]
+        reveal(other, pending["attempt"])
+        reveal(other, extra["attempt"])
+        assert rate(other, extra["attempt"]).json()["detail"] == "review_limit"
+        body = {**mode, "attempt": extra["attempt"], "rating": 3}
+        saved = other.post("/api/review/rate", json=body).json()
+        assert saved == other.post("/api/review/rate", json=body).json()
+        home = other.get("/api/home").json()
+        assert home["today"] == 6 and home["review_limit"] == 5
+        assert home["remaining"] == home["available"] == 0
+        assert other.post("/api/review/next", json=mode).json() is None
+        blocked = other.post(
+            "/api/review/rate", json={**body, "attempt": pending["attempt"]}
+        )
+        assert blocked.status_code == 409 and blocked.json()["detail"] == "daily_limit"
+
+        now = now.replace(minute=10)
+        assert other.post("/api/review/next", json=queue).json()["id"] == extra["id"]
+        assert other.post(
+            "/api/review/undo", json={"review_id": saved["review_id"]}
+        ).is_success
+        assert other.get("/api/home").json()["today"] == 5
+        assert other.post("/api/review/next", json=queue).json()["fresh"]
+
+
+def test_infinite_mode_expires_at_local_midnight(logged, monkeypatch):
+    from backend import study
+
+    now = datetime(2026, 12, 26, 2, 59, tzinfo=UTC)
+    monkeypatch.setattr(study, "utc_now", lambda: now)
+    assert logged.patch(
+        "/api/preferences/review-limit", json={"review_limit": 1}
+    ).is_success
+    mode = {"infinite_on": "2026-12-25"}
+    early = logged.post("/api/review/next", json=mode)
+    assert early.status_code == 409 and early.json()["detail"] == "infinite_unavailable"
+    first = get_attempt(logged)["attempt"]
+    reveal(logged, first)
+    assert rate(logged, first, 4).is_success
+    extra = logged.post("/api/review/next", json=mode).json()
+    reveal(logged, extra["attempt"])
+    body = {**mode, "attempt": extra["attempt"], "rating": 3}
+    now = now.replace(hour=3, minute=0)
+    assert (
+        logged.post("/api/review/rate", json=body).json()["detail"]
+        == "infinite_unavailable"
+    )
+    home = logged.get("/api/home").json()
+    assert home["remaining"] == 1
+
+    second = get_attempt(logged, home["decks"][-1]["id"])
+    reveal(logged, second["attempt"])
+    assert rate(logged, second["attempt"], 4).is_success
+    assert logged.post("/api/review/next", json=mode).status_code == 409
+    assert logged.post("/api/review/rate", json=body).status_code == 409
+    assert logged.get("/api/home").json()["today"] == 1
+
+
 def test_fsrs_updates_and_midnight():
     now = datetime(2026, 12, 1, 2, 30, tzinfo=UTC)
     assert day_start(now, "America/Sao_Paulo").day == 30

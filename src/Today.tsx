@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Ellipsis,
   Flame,
+  Infinity as InfinityIcon,
   Pencil,
   Plus,
   Sparkles,
@@ -66,7 +67,7 @@ export function Today({
   const closeLimit = () => {
     if (!limit.busy) setLimitOpen(false);
   };
-  const { total, fresh, due } = totalDue(home.decks, home);
+  const { total, fresh, due, canContinue } = totalDue(home, null);
   const limitReached = home.remaining === 0;
   const hasCards = home.decks.some((d) => d.total > 0);
   const next = home.decks
@@ -75,7 +76,6 @@ export function Today({
     .sort()[0];
   const waiting = home.decks.some((d) => d.fresh > 0) && home.available === 0;
   const tomorrow = Math.min(
-    home.review_limit,
     user.daily_limit,
     home.decks.reduce((n, d) => n + d.fresh, 0),
   );
@@ -134,7 +134,7 @@ export function Today({
                       : "Your first card"}
                 </h2>
                 <p className="review-empty">
-                  {limitReached
+                  {limitReached && (!waiting || canContinue)
                     ? "Your limit of " +
                       count(home.review_limit, "question", "questions") +
                       " resets at midnight."
@@ -148,17 +148,24 @@ export function Today({
                         : !next
                           ? "You’ve reviewed all available cards."
                           : null}
-                  {next && !limitReached && (
+                  {next && !canContinue && (
                     <span className="next-review">
                       Next review {formatNext(next, home.now, user.timezone)}.
                     </span>
                   )}
                 </p>
                 <div className="actions">
-                  <button className="primary" onClick={addCard}>
-                    <Plus size={18} />
-                    New card
-                  </button>
+                  {canContinue ? (
+                    <button className="primary" onClick={() => start(null)}>
+                      <InfinityIcon size={19} />
+                      Infinite mode
+                    </button>
+                  ) : (
+                    <button className="primary" onClick={addCard}>
+                      <Plus size={18} />
+                      New card
+                    </button>
+                  )}
                   <a
                     className="btn secondary"
                     href={hasCards ? "#/progress" : "#/sources"}
@@ -210,9 +217,12 @@ export function Today({
             </a>
           </div>
           {home.decks.slice(0, 6).map((d) => {
-            const available = totalDue([d], home).total;
+            const { total: available, canContinue: infinite } = totalDue(
+              home,
+              d.id,
+            );
             const href = "#/library?deck=" + d.id;
-            const capped = limitReached && (d.due > 0 || d.fresh > 0);
+            const capped = d.fresh > 0 && home.available === 0;
             return (
               <article className="today-deck" key={d.id}>
                 <a className="deck-info" href={href}>
@@ -225,27 +235,31 @@ export function Today({
                     </div>
                   </div>
                 </a>
-                {available > 0 ? (
+                {available > 0 || infinite ? (
                   <button
                     className="link deck-action"
+                    title={infinite ? "Infinite mode" : undefined}
                     aria-label={
-                      "Review " +
-                      count(available, "card", "cards") +
-                      " from " +
-                      d.title
+                      infinite
+                        ? "Start infinite mode for " + d.title
+                        : "Review " +
+                          count(available, "card", "cards") +
+                          " from " +
+                          d.title
                     }
                     onClick={() => start(d.id)}
                   >
-                    {available} <ArrowRight size={16} />
+                    {infinite ? <InfinityIcon size={20} /> : available}{" "}
+                    <ArrowRight size={16} />
                   </button>
                 ) : d.total ? (
                   <a
                     className="deck-action"
                     href={href}
-                    title={capped ? "Daily limit reached" : undefined}
+                    title={capped ? "Daily new card limit reached" : undefined}
                   >
                     {capped ? (
-                      "Limit reached"
+                      "New card limit"
                     ) : (
                       <>
                         <Check size={16} /> Up to date
@@ -306,7 +320,8 @@ export function Today({
           >
             <p className="note">
               This limit applies across all decks. It includes new cards and
-              reviews of cards you’ve already studied.
+              reviews of cards you’ve already studied. After you reach it, you
+              can keep studying in infinite mode without changing your limit.
             </p>
             <label>
               Questions per day

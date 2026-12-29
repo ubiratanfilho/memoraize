@@ -53,6 +53,10 @@ cat .env.docker/invitation
 2. Choose **Try 12 sample cards**, then **Start review**.
 3. Type an answer or recall it silently. Choose **Show answer** and
    rate your recall with the buttons or keys **1–4**.
+4. The review stops after five ratings by default. Choose **Infinite mode**
+   to keep going now or return to **Today** later that day. It ends when
+   you run out of due reviews and new cards allowed by **Settings**.
+   Use **Edit limit** on Today to change the daily limit.
 
 Run `docker compose down` to stop. Run `./start.sh` again to resume.
 Keep the data volume and `.env.docker/` private and backed up.

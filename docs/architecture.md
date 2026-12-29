@@ -61,6 +61,14 @@ for a rating recorded that day. Cards left in the queue retain their
 scheduled dates. An untouched card is new. Saved review events retain
 the prior state so undo works across requests.
 
+At the limit, the learner can end the session or choose **Infinite mode**.
+Today and Library offer the same choice whenever eligible cards remain,
+including after signing back in on another device. The server checks the
+requested date against the learner's local day and the current review count
+under the account lock, both when selecting a card and when saving a rating.
+Extra ratings count toward progress and update FSRS as usual. The saved
+question limit, the new-card budget and the order of the queue stay the same.
+
 The [Anki reference cases](anki.md) explain what we preserve and where
 the independent implementation can differ. Reopening a desktop collection
 on every request loses native undo and requires copying the whole file.

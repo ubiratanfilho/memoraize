@@ -176,14 +176,15 @@ function Application({
   }
   function start(id: number | null) {
     if (!home) return;
-    const size = totalDue(
-      home.decks.filter((d) => !id || d.id === id),
-      home,
-    ).total;
-    if (!size) return;
+    const { total, canContinue } = totalDue(home, id);
+    if (!total && !canContinue) return;
     setNotice("");
     setMenu(false);
-    study({ deck: id, size });
+    study({
+      deck: id,
+      size: total,
+      infiniteOn: canContinue ? home.date : undefined,
+    });
     window.scrollTo(0, 0);
   }
   if (session)
