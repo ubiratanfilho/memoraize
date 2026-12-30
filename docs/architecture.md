@@ -14,7 +14,7 @@ flowchart TB
     API -->|One recorded answer| Transcribe["GPT-Transcribe"]
     API -->|Account, cards, reviews and proposals| DB[("PostgreSQL")]
     API -->|Read authorized pages| Source["Notion"]
-    API -->|Grade the current attempt| AI["OpenAI Responses API"]
+    API -->|Grade or discuss the current attempt| AI["OpenAI Responses API"]
     API -->|Draft from one confirmed source and optional images| AI
     API -->|Compute intervals| FSRS["py-fsrs"]
 ```
@@ -22,7 +22,7 @@ flowchart TB
 The API authenticates the learner and scopes each query to the account.
 The web client caches static assets only. Credentials stay on the server.
 Notion authorization is separate from membership. In development and on
-Vercel, the server uses the OpenAI API for generation, grading and
+Vercel, the server uses the OpenAI API for generation, grading, chat and
 dictation. Each confirmed generation sends one request for a single source.
 
 ### Generation lifecycle
@@ -150,6 +150,14 @@ Both approaches report **correct**, **partial**, **incorrect** or **uncertain**.
 An uncertain result prompts clarification or self-review. A missed essential
 point warrants suggesting **Again**. A correct answer can still feel **Hard**.
 The learner always confirms the final rating.
+
+For an incorrect or partial grade, the server returns an encrypted token
+that binds the learner's answer and feedback to the attempt. Each follow-up
+checks that the attempt still belongs to the learner and the revealed card
+is current. The server reconstructs the same question, reference, criteria,
+chart and source excerpt. The browser sends up to eight recent exchanges.
+Editing the answer, disputing the grade or leaving the card clears the chat.
+The review log excludes the learner's answer and the conversation.
 
 The [prompts and examples](flashcards.md) use separate requests for
 drafting and grading. Precompute criteria during drafting so a live review

@@ -114,6 +114,17 @@ class Check(Payload):
     evaluate: bool = False
 
 
+class ChatTurn(Payload):
+    question: Question
+    reply: Answer
+
+
+class ReviewChat(Payload):
+    token: str = Field(min_length=1, max_length=200_000)
+    history: list[ChatTurn] = Field(max_length=8)
+    question: Question
+
+
 class RatingRequest(Payload):
     attempt: UUID
     rating: int = Field(ge=1, le=4, strict=True)

@@ -103,6 +103,7 @@ export type Result = {
   source_title: string | null;
   source_url: string | null;
   verdict: Feedback | null;
+  chat_token: string | null;
   intervals: Record<Rating, number>;
 };
 export const ratings = [

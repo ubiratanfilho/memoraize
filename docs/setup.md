@@ -128,9 +128,11 @@ notes, read `question :: answer` pairs, edit cards and review them manually.
   with the configured OpenAI API key. The returned text joins the editable
   draft. The app does not store the recording, score the answer or schedule
   another review as part of dictation.
-- Grading calls the Responses API with strict JSON outputs and
-  `store: false`. Grading defaults to `gpt-6-luna` with
-  reasoning effort set to `low`.
+- Grading and review chat use the Responses API with strict JSON outputs,
+  `store: false` and low reasoning effort. Both default to `gpt-6-luna`.
+- After an incorrect or partially correct grade, select **Ask AI** to
+  discuss the card. Opening the chat is free. Each message you send
+  makes one paid request. Press Enter to send or Shift+Enter for a new line.
 
 ### Generate cards on a phone or computer
 
@@ -240,9 +242,9 @@ who pastes it into **Invitation code** on first access.
 | `APP_SECRET` | At least 32 random characters, stable across deployments, used to protect stored provider credentials |
 | `INVITE_DIGEST` | Lowercase SHA-256 hex digest of the initial invitation |
 | `CRON_SECRET` | Bearer token for the daily cron request |
-| `OPENAI_API_KEY` | Hosted generation, grading and dictation, set as a sensitive production variable |
+| `OPENAI_API_KEY` | Hosted generation, grading, review chat and dictation, set as a sensitive production variable |
 | `APP_ORIGIN` | Optional canonical HTTPS origin, defaults to Vercel's production URL |
-| `OPENAI_TEXT_MODEL` | Optional Responses API model for grading answers |
+| `OPENAI_TEXT_MODEL` | Optional Responses API model for grading and review chat |
 
 Set `MEMORAIZE_LOCAL=1` only for local HTTP development. The deployed app
 requires HTTPS cookies. Keep secrets out of Vite's public environment.
