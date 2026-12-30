@@ -1684,6 +1684,47 @@ footer a:hover,
 }
 
 /* Source material and account preferences */
+.import-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 15px;
+}
+.import-options button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+  font-weight: 640;
+  text-align: left;
+}
+.import-options button:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+.import-options button > svg {
+  margin-left: auto;
+  color: var(--muted);
+}
+.import-options .deck-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+.note-picker.stack {
+  gap: 10px;
+}
+.note-picker .picker .checkbox {
+  padding: 11px 14px;
+}
+.note-picker .picker .checkbox:hover,
+.page-preview {
+  background: var(--canvas);
+}
+.page-preview {
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
 .connection,
 .source-tabs,
 .source-tabs a,
@@ -2438,6 +2479,11 @@ progress::-moz-progress-bar {
   }
 }
 @media (max-width: 940px) {
+  .import-options button {
+    gap: 8px;
+    padding: 13px;
+    font-size: 14px;
+  }
   .nav-inner,
   .page {
     width: calc(100% - 44px);
@@ -2493,6 +2539,10 @@ progress::-moz-progress-bar {
 }
 
 @media (max-width: 790px) {
+  .import-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
   body:has(.app-nav) {
     padding-bottom: calc(65px + max(15px, env(safe-area-inset-bottom)));
   }
@@ -2772,6 +2822,18 @@ progress::-moz-progress-bar {
   }
 }
 @media (max-width: 550px) {
+  .import-options .deck-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .import-options button {
+    border-radius: 14px;
+    padding: 12px 10px;
+  }
+  .import-options button > svg {
+    display: none;
+  }
   .page-title h1 {
     font-size: 27px;
   }

@@ -9,6 +9,7 @@ External components retain their respective licenses.
 | --- | --- | --- |
 | React, React DOM and Scheduler | MIT | `third-party-licenses.txt` |
 | KaTeX typesetting code | MIT | `third-party-licenses.txt` |
+| Mozilla PDF.js and its worker | Apache-2.0 | `third-party-licenses.txt` |
 | Lucide icons, including the waveform used for the application icon | ISC, with MIT for icons derived from Feather | `third-party-licenses.txt` |
 | Geist, Geist Mono and KaTeX fonts | SIL Open Font License 1.1 | [Font notices](public/font-licenses.txt) |
 
@@ -27,7 +28,7 @@ The upstream packages contain their own license notices.
 | Component | License |
 | --- | --- |
 | FastAPI, py-fsrs, argon2-cffi, Pydantic | MIT |
-| Uvicorn, HTTPX | BSD-3-Clause |
+| Uvicorn, HTTPX, lxml | BSD-3-Clause |
 | Psycopg and psycopg-binary | LGPL-3.0-only |
 | cryptography | Apache-2.0 OR BSD-3-Clause |
 

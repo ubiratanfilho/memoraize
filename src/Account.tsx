@@ -207,15 +207,15 @@ export function Onboard({
             <button
               className="option"
               disabled={busy}
-              onClick={() => start(false, "/sources?setup=notion")}
+              onClick={() => start(false, "/sources")}
             >
               <span className="deck-icon lilac">
                 <NotebookText />
               </span>
               <span>
-                <strong>Import notes from Notion</strong>
+                <strong>Import study material</strong>
                 <small>
-                  Connect your account and choose which pages to study.
+                  Paste text or use a PDF, web page, Obsidian or Notion.
                 </small>
               </span>
               <ChevronRight />

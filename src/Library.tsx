@@ -106,7 +106,7 @@ export function DeckForm({
               suggestions linked to this deck.
             </p>
             <p className="note">
-              Your review history and original Notion pages will stay intact.
+              Your review history and original materials will stay intact.
             </p>
           </>
         ) : (

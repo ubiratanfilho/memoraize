@@ -149,6 +149,14 @@ const messages: Record<string, string> = {
     "This page contains subpages. Select Include subpages to import their notes.",
   source_large:
     "Split the note into smaller parts, each with up to 60,000 characters and 600 passages.",
+  web_url:
+    "Use a public HTTP or HTTPS link without a username, password or custom port.",
+  web_unavailable:
+    "Couldn’t open this page. Check the URL or paste the text instead.",
+  web_empty: "No readable text found. Try another page or paste the text.",
+  web_large: "This page exceeds 2 MB. Paste the part you want to study.",
+  web_format:
+    "Use a public HTML or plain text page. For PDFs, choose PDF in Sources.",
   generation_busy:
     "Memoraize is already generating suggestions for this note. Wait before trying again.",
   generation_changed:

@@ -110,6 +110,7 @@ export function Modal({
   useLayoutEffect(() => {
     const node = ref.current!;
     node.showModal();
+    node.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -290,7 +291,7 @@ export function Evidence({
       )}
       {url && (
         <a className="link" href={url} target="_blank" rel="noreferrer">
-          Open in Notion ↗
+          Open original ↗
         </a>
       )}
     </details>

@@ -28,7 +28,7 @@ access to your server is required for synchronized study.
 
 ## 4. Sources and card proposals
 
-- Connect Notion, select sources, import text and track source revisions and excerpts.
+- Import pasted text, PDF pages, public web pages, Obsidian notes and Notion pages. Track revisions and excerpts.
 - Include supported Notion MCP images on demand. Generate proposals through the Responses API after confirmation with the [drafting prompt](flashcards.md). Allow editing, approval, dismissal and conflict resolution.
 - Render interpretation exercises on the front and illustrations after reveal. Preserve the same data through retries, grading and undo.
 - Sync changes on demand and at the selected cadence. Replaying an unchanged revision must not duplicate cards.

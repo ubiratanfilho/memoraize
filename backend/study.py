@@ -8,7 +8,7 @@ from psycopg.types.json import Jsonb
 
 from backend.auth import User
 from backend.charts import prepare_review
-from backend.connectors.notion import display_excerpt
+from backend.connectors import display_excerpt
 from backend.db import utc_now
 from backend.models import Check, Queue, RatingRequest, ReviewLimit, Undo
 

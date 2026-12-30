@@ -3,7 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Query
 
 from backend.auth import Member, User
-from backend.connectors.notion import display_excerpt
+from backend.connectors import display_excerpt
 from backend.models import CardEdit, CardRemoval, CardStatus, Deck, Setup
 from backend.samples import SAMPLES
 

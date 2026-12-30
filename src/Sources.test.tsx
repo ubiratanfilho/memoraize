@@ -159,3 +159,224 @@ test("manual pairs still work without an API key", async () => {
   );
   expect(refresh).toHaveBeenCalledWith("1 suggestion created.");
 });
+
+async function enter(
+  field: HTMLInputElement | HTMLTextAreaElement,
+  value: string,
+) {
+  await act(async () => {
+    const prototype = Object.getPrototypeOf(field);
+    Object.getOwnPropertyDescriptor(prototype, "value")!.set!.call(
+      field,
+      value,
+    );
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+async function chooseFiles(input: HTMLInputElement, files: File[]) {
+  await act(async () => {
+    Object.defineProperty(input, "files", { value: files, configurable: true });
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+test("pasting needs no title, connection or AI request and never silently truncates", async () => {
+  const posts: unknown[] = [];
+  const { host, click } = await renderSources(false, async (path, init) => {
+    posts.push([path, JSON.parse(String(init.body))]);
+    return Response.json({ id: 25 });
+  });
+  await click("Paste text");
+  const input = host.querySelector("textarea")!;
+  expect(document.activeElement).toBe(input);
+  await enter(input, "x".repeat(60001));
+  await click("Import");
+  expect(host.querySelector("[role=alert]")?.textContent).toContain("60,000");
+  expect(posts).toHaveLength(0);
+  await enter(input, "Variância\nA medida de dispersão.");
+  await click("Import");
+  expect(posts).toEqual([
+    [
+      "/api/sources",
+      {
+        provider: "text",
+        deck_id: 1,
+        title: "Variância",
+        text: "Variância\nA medida de dispersão.",
+      },
+    ],
+  ]);
+});
+
+test("web preview is editable and only the confirmed text and final link are saved", async () => {
+  const posts: unknown[] = [];
+  const article = {
+    title: "Example",
+    text: "Keep this\nSkip this",
+    url: "https://example.org/article",
+  };
+  const { host, click } = await renderSources(true, async (path, init) => {
+    posts.push([path, JSON.parse(String(init.body))]);
+    return Response.json(
+      path.endsWith("/preview") ? article : { id: 23, added: true },
+    );
+  });
+  await click("Web page");
+  const input = host.querySelector<HTMLInputElement>('input[type="url"]')!;
+  expect(document.activeElement).toBe(input);
+  await enter(input, "https://example.org/start");
+  await click("Preview text");
+  expect(posts).toEqual([
+    ["/api/sources/web/preview", { url: "https://example.org/start" }],
+  ]);
+  expect(host.querySelector("textarea")!.value).toBe(article.text);
+  await enter(host.querySelector("textarea")!, "Keep this");
+  await click("Import page");
+  expect(posts[1]).toEqual([
+    "/api/sources",
+    {
+      deck_id: 1,
+      provider: "web",
+      title: article.title,
+      external_id: article.url,
+      text: "Keep this",
+    },
+  ]);
+  expect(posts).toHaveLength(2);
+});
+
+test("a vault chooser reads only selected Markdown notes and keeps relative paths", async () => {
+  const posts: unknown[] = [];
+  const { host, click } = await renderSources(true, async (path, init) => {
+    posts.push([path, JSON.parse(String(init.body))]);
+    return Response.json({ id: 23, added: true });
+  });
+  await click("Obsidian");
+  const files = [
+    "Notes/A/Test.md",
+    "Notes/B/Test.md",
+    "Notes/.trash/Private.md",
+    "Notes/image.png",
+  ].map((path) => {
+    const file = new File(
+      ["---\nprivate: 1\n---\n# [[Guide|Example]]"],
+      path.split("/").at(-1)!,
+    );
+    Object.defineProperty(file, "webkitRelativePath", { value: path });
+    vi.spyOn(file, "text");
+    return file;
+  });
+  await chooseFiles(
+    host.querySelector<HTMLInputElement>("input[webkitdirectory]")!,
+    files,
+  );
+  expect(host.textContent).not.toContain("Private.md");
+  expect(host.textContent).not.toContain("image.png");
+  expect(host.textContent).toContain("0 selected");
+  await enter(
+    host.querySelector<HTMLInputElement>('input[type="search"]')!,
+    "B/",
+  );
+  const checkbox = host.querySelector<HTMLInputElement>(".picker input")!;
+  await act(async () => checkbox.click());
+  expect(posts).toHaveLength(0);
+  await click("Import 1 note");
+  for (const file of [files[0], files[2], files[3]])
+    expect(file.text).not.toHaveBeenCalled();
+  expect(posts).toEqual([
+    [
+      "/api/sources",
+      {
+        deck_id: 1,
+        provider: "obsidian",
+        title: "Test",
+        external_id: "Notes/B/Test.md",
+        text: "# Example",
+      },
+    ],
+  ]);
+});
+
+test("a partial Obsidian import only retries the failed notes", async () => {
+  const requests: string[] = [];
+  const { host, click, refresh } = await renderSources(
+    false,
+    async (_, init) => {
+      const { external_id } = JSON.parse(String(init.body));
+      requests.push(external_id);
+      if (requests.length === 2)
+        return Response.json({ detail: "unavailable" }, { status: 503 });
+      return Response.json({ added: true });
+    },
+  );
+  await click("Obsidian");
+  await chooseFiles(
+    host.querySelector<HTMLInputElement>("input[accept*=markdown]")!,
+    [new File(["First"], "A.md"), new File(["Second"], "B.md")],
+  );
+  await click("Import 2 notes");
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(host.querySelector("[role=alert]")?.textContent).toContain("B.md");
+  expect(host.querySelector("dialog")?.textContent).not.toContain("A.md");
+  await click("Import 1 note");
+  expect(requests).toEqual(["A.md", "B.md", "B.md"]);
+  expect(host.querySelector("dialog")).toBeNull();
+});
+
+test("selecting a PDF previews only the requested pages and sends edited text, never file bytes", async () => {
+  const destroy = vi.fn();
+  const getPage = vi.fn(async (n: number) => ({
+    getTextContent: async () => ({
+      items:
+        n === 2
+          ? []
+          : [{ str: "Page item", height: 12, transform: [1, 0, 0, 1, 0, 300] }],
+    }),
+    cleanup: vi.fn(),
+  }));
+  vi.doMock("pdfjs-dist", () => ({
+    GlobalWorkerOptions: {},
+    getDocument: () => ({
+      promise: Promise.resolve({ numPages: 4, getPage }),
+      destroy,
+    }),
+  }));
+  onTestFinished(() => vi.doUnmock("pdfjs-dist"));
+  const posts: unknown[] = [];
+  const { host, click } = await renderSources(true, async (path, init) => {
+    posts.push([path, JSON.parse(String(init.body))]);
+    return Response.json({ id: 24, added: true });
+  });
+  await click("PDF");
+  await chooseFiles(
+    host.querySelector<HTMLInputElement>('input[type="file"]')!,
+    [new File(["bytes"], "Lesson.pdf")],
+  );
+  await act(async () => await vi.dynamicImportSettled());
+  const pages = host.querySelector<HTMLInputElement>(
+    "dialog input[placeholder]",
+  )!;
+  await enter(pages, "2-3");
+  await click("Preview text");
+  expect(getPage.mock.calls).toEqual([[2], [3]]);
+  expect(posts).toHaveLength(0);
+  expect(host.textContent).toContain("Skipping blank pages · 2");
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>('[aria-label="Next page"]')!.click(),
+  );
+  await enter(host.querySelector("textarea")!, "Corrected");
+  await click("Import PDF");
+  expect(posts).toEqual([
+    [
+      "/api/sources",
+      {
+        deck_id: 1,
+        provider: "pdf",
+        title: "Lesson · 2-3",
+        pages: [{ number: 3, text: "Corrected" }],
+      },
+    ],
+  ]);
+  expect(destroy).toHaveBeenCalledOnce();
+});

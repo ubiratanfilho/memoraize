@@ -151,6 +151,39 @@ suggestions. The server records a unique generation ID, the start time
 and any error code. A repeat of the previous confirmation cannot submit
 another paid request. A new confirmation can incur another charge.
 
+## Importing study material
+
+Open **Sources** and choose a destination deck when you import. Each source
+can contain up to 60,000 characters and 600 nonempty passages. Importing
+doesn't require an OpenAI key. For notes with one `question :: answer` per
+line, choose **Read :: pairs** to review suggestions without using AI.
+
+- **Paste text** accepts text copied from any app. Leave the title blank
+  to use the first line, or open a UTF-8 `.txt` or `.md` file.
+- **PDF** reads an unlocked file up to 50 MB in your browser. Pick up to
+  100 pages, for example `2–4, 9`, then preview and correct the text on each
+  page. Check columns and equations. Blank pages are skipped. Scans need
+  OCR before import. The original PDF stays on your device. Excerpts show
+  the page number. Importing the same page numbers and text again reuses
+  the existing source. A different selection or edited text creates a new one.
+- **Web page** previews a public HTTP or HTTPS link on its standard port.
+  Your server reads up to 2 MB of HTML or plain text and keeps the final URL
+  after redirects. Only use links you can share with your server. Edit the
+  preview to remove unrelated text before saving. For pages that require
+  sign-in or JavaScript, copy the passage and use **Paste text**.
+- **Obsidian** accepts UTF-8 Markdown files or a vault folder. Filter by
+  name or path and choose up to 100 notes. Folder selection starts with
+  nothing checked. Each chosen note becomes a separate source. The importer
+  skips hidden paths, YAML front matter, Obsidian comments and embedded files.
+  It keeps wiki link labels without opening linked notes.
+
+Use **Reimport** on a web source or choose the same Obsidian files again
+to refresh them. Matching uses the final URL without the fragment or the
+note's relative path. Pick the same root folder each time to preserve paths.
+Individually selected files use only their filenames. A text change retires
+pending suggestions and preserves the deck, approved cards and review history.
+Only Notion supports scheduled sync.
+
 ## Connecting Notion
 
 The standard flow uses [hosted Notion MCP](https://developers.notion.com/guides/mcp/get-started-with-mcp),
