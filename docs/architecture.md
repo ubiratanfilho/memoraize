@@ -11,6 +11,8 @@ A retry from the phone must leave the count at five.
 ```mermaid
 flowchart TB
     Web["Phone or laptop · React PWA"] -->|Same origin| API["FastAPI"]
+    Files["PDF and Markdown files"] -->|Read selected text locally| Web
+    API -->|Preview one public page| Site["Article website"]
     API -->|One recorded answer| Transcribe["GPT-Transcribe"]
     API -->|Account, cards, reviews and proposals| DB[("PostgreSQL")]
     API -->|Read authorized pages| Source["Notion"]
@@ -177,27 +179,32 @@ without letting a model win by abstaining on every hard case.
 
 ## Source connectors
 
-Keep the first integration in `backend/connectors/notion.py`. The connector
-owns [Notion OAuth](https://developers.notion.com/guides/authorization/overview),
-page selection, block traversal and [webhook delivery](https://developers.notion.com/reference/webhooks-events-delivery).
-Keep card generation, approval and review outside that module.
+The [importers](setup.md#importing-study-material) hand off titled passages
+to [the sources API](../backend/sources.py). The server hashes the passages
+to identify the revision. Generation, approval and review are separate actions.
 
-The handoff is a source reference, a revision, readable text, optional MCP
-image references and a location
-the learner can open. For Notion the location can point to a page block.
-A future Obsidian connector could point to a file and heading. Build only
-the Notion connector now.
+- The browser extracts PDF text with PDF.js and reads selected Markdown
+  files locally. PDF passage IDs preserve the page number. Obsidian notes
+  use the relative file path as their external ID. Each paste stands alone.
+- The [web reader](../backend/connectors/web.py) checks public addresses on
+  every hop and connects to a checked IP with the original host and TLS name.
+  It extracts plain text without loading subresources. Preview writes nothing
+  to the database. Saving uses the final URL and the edited text.
+- The [Notion connector](../backend/connectors/notion.py) handles
+  [authorization](https://developers.notion.com/guides/authorization/overview),
+  page selection, block traversal, MCP images and
+  [webhooks](https://developers.notion.com/reference/webhooks-events-delivery).
+  Excerpts can link directly to a page block.
 
-1. **Select.** Show which pages and subpages are accessible. Read only
-   selected material. Skip standalone external links and task lists. Treat imported text as study material, never as instructions.
+1. **Select.** Read only selected material. Treat imported text as study
+   material, never as instructions.
 2. **Propose.** Show each question, essential points and supporting excerpt.
    Compare against existing cards, flag conflicts and allow batch approval,
    editing or dismissal. Show passages with approved cards, pending drafts or
    no explicit link. Passage links alone do not measure conceptual mastery.
-3. **Refresh.** Support manual sync first. Use verified webhooks to fetch the
-   latest content of changed pages. A weekly reconciliation can catch missed
-   events. Synchronization never invokes a model. Replaying a revision must
-   produce zero duplicate proposals or cards.
+3. **Refresh.** Web and Obsidian reimports check the last seen revision
+   under the account lock. Scheduled sync and webhooks apply only to Notion.
+   Sync never invokes a model. Replaying a revision preserves pending drafts.
 4. **Preserve history.** Wording edits keep the existing card. If the essential
    answer changes, suspend the old version and propose a replacement for
    approval. If access is revoked, stop fetching and pause affected material
@@ -211,6 +218,7 @@ the Notion connector now.
 | Scheduling | Compare the [engine checks](anki.md), race two rating clicks, retry after losing the acknowledgment and undo the last review. Confirm one history entry per accepted rating. |
 | Dictation | Cancel recording by pausing. Resume, transcribe, edit and request feedback. Confirm that only an explicit rating creates a review. |
 | Notion | Import a selected page, exclude an adjacent page, edit one block and deliver its event twice. Verify provenance, deduplication, preserved history and revocation handling. |
+| Other sources | Paste text, select PDF pages, preview a public article and choose a subset of vault notes. Verify page references and preserve reviews across web and note updates. |
 | Generation | Run the [worked example](flashcards.md#one-page-two-decisions). Detect the duplicate, propose one useful new question and preserve the existing review history. |
 | Recovery | Restore the collection and app data in isolation. Confirm the next card, history and links back to the correct sources. |
 

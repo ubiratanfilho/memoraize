@@ -7,7 +7,6 @@ import json
 import os
 import re
 import secrets
-from dataclasses import dataclass, field
 from html import unescape
 from time import time
 from typing import Literal
@@ -20,6 +19,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import Field
 
 from backend.auth import DB, Member, User, current_member, decrypt, digest, encrypt
+from backend.connectors import Page
 from backend.models import Key, Payload
 
 router = APIRouter(prefix="/api/notion")
@@ -276,14 +276,6 @@ def refresh(user: Member, previous: str):
         return new["access_token"]
 
 
-@dataclass
-class Page:
-    title: str
-    passages: list[dict]
-    url: str
-    children: list[dict] = field(default_factory=list)
-
-
 def plain(rich_text):
     return "".join(part.get("plain_text", "") for part in rich_text).strip()
 
@@ -367,13 +359,6 @@ def mcp_material(text, parent):
         list(pages.values()),
         unescape(opening[1]) if opening else None,
     )
-
-
-def display_excerpt(reference: str | None, text: str | None) -> str | None:
-    # Stored passages and excerpts must match exactly for revisions and citations.
-    if text and reference and reference.startswith("img"):
-        return text.replace("Imagem ", "Image ", 1)
-    return text
 
 
 def mcp_passages(text, uid):
@@ -909,14 +894,6 @@ class Notion:
 
         children(uid, 0)
         return Page(title_of(meta)[:180], result, link(uid), subpages)
-
-
-def text_passages(text: str):
-    return [
-        {"id": f"p{number}", "text": line.strip()}
-        for number, line in enumerate(text.splitlines(), 1)
-        if line.strip()
-    ]
 
 
 @router.post("/search")

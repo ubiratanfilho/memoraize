@@ -6,7 +6,11 @@ import {
   CheckCheck,
   ChevronRight,
   ExternalLink,
-  FileText,
+  ClipboardPaste,
+  File,
+  Files,
+  Gem,
+  Globe,
   Link2,
   NotebookText,
   Pencil,
@@ -50,13 +54,18 @@ import {
 } from "./ui";
 import { MathText } from "./MathText";
 import { CardChart } from "./CardChart";
+import { ObsidianSource } from "./ObsidianSource";
+import { PdfSource } from "./PdfSource";
+import { WebSource } from "./WebSource";
+import { readNote } from "./reading";
 
-type Source = {
+export type Source = {
   id: number;
   deck_id: number;
   title: string;
   url: string | null;
-  provider: "text" | "notion";
+  provider: "text" | "notion" | "web" | "pdf" | "obsidian";
+  path: string | null;
   status: "ready" | "pending" | "revoked" | "empty";
   changed: boolean;
   checked_at: string;
@@ -86,15 +95,24 @@ type Index = {
 };
 type Overlay =
   | "text"
-  | "connect"
-  | "pick"
+  | "pdf"
+  | "obsidian"
+  | { web: string }
+  | "notion"
   | "disconnect"
   | "webhook"
   | { passages: Source }
   | { remove: Source }
   | { edit: Proposal };
 type Shared = { close: () => void; refresh: Refresh };
-type NewProps = Shared & { decks: Deck[] };
+export type NewProps = Shared & { decks: Deck[] };
+const formats = {
+  text: { icon: ClipboardPaste, name: "Text", color: "mint" },
+  pdf: { icon: File, name: "PDF", color: "rose" },
+  web: { icon: Globe, name: "Web page", color: "sky" },
+  obsidian: { icon: Gem, name: "Obsidian", color: "lilac" },
+  notion: { icon: NotebookText, name: "Notion", color: "peach" },
+};
 const labels = {
   create: "New",
   revise: "Revision",
@@ -150,7 +168,6 @@ function Connect({ close, refresh }: Shared) {
               void run(async () => {
                 await api("/notion/token", "PUT", { value });
                 refresh("Notion connected. Choose pages to import.");
-                close();
               });
             }}
           >
@@ -302,12 +319,26 @@ function TextSource({ decks, refresh, close }: NewProps) {
   const [text, setText] = useState("");
   const [method, setMethod] = useState("later");
   const { busy, run, error, setError } = useAction();
+  const firstLine = text.trim().split("\n", 1)[0].slice(0, 80);
   return (
-    <Modal title="Import text" close={close}>
+    <Modal
+      title="Paste text"
+      close={() => {
+        if (!busy) close();
+      }}
+    >
       <form
         className="stack"
         onSubmit={(e) => {
           e.preventDefault();
+          if (!text.trim()) {
+            setError("Paste some text or choose a file to import.");
+            return;
+          }
+          if (text.length > 60000) {
+            setError(new ApiError("source_large").message);
+            return;
+          }
           if (
             method === "manual" &&
             !text.split("\n").some((line) => /\S.*::.*\S/.test(line))
@@ -319,7 +350,7 @@ function TextSource({ decks, refresh, close }: NewProps) {
             const { id } = await api<{ id: number }>("/sources", "POST", {
               provider: "text",
               deck_id: deck,
-              title,
+              title: title.trim() || firstLine,
               text,
             });
             if (method === "later") {
@@ -348,28 +379,10 @@ function TextSource({ decks, refresh, close }: NewProps) {
         }}
       >
         <label>
-          Note title
-          <input
-            maxLength={80}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-            placeholder="e.g. Classification metrics"
-          />
-        </label>
-        <DeckSelect decks={decks} value={deck} change={setDeck} />
-        <label>
-          Import method
-          <select value={method} onChange={(e) => setMethod(e.target.value)}>
-            <option value="later">Save and generate later</option>
-            <option value="manual">Q&amp;A pairs (no AI)</option>
-          </select>
-        </label>
-        <label>
           Note text
           <textarea
-            maxLength={60000}
-            rows={6}
+            data-initial-focus
+            rows={7}
             required
             value={text}
             placeholder={
@@ -379,6 +392,9 @@ function TextSource({ decks, refresh, close }: NewProps) {
             }
             onChange={(e) => setText(e.target.value)}
           />
+          <small>
+            {text.length.toLocaleString("en-US")} / 60,000 characters
+          </small>
         </label>
         <label className="file">
           <Upload size={16} />
@@ -386,28 +402,35 @@ function TextSource({ decks, refresh, close }: NewProps) {
           <input
             type="file"
             accept=".md,.txt,text/plain,text/markdown"
-            onChange={async (e) => {
+            disabled={busy}
+            onChange={(e) => {
               const file = e.target.files?.[0];
               if (!file) return;
-              if (file.size > 240000) {
-                setError(
-                  "This note is too large. Split the file into smaller parts.",
-                );
-                return;
-              }
-              const value = await file.text();
-              if (value.length > 60000) {
-                setError(
-                  "Split the note into sections of up to 60,000 characters each.",
-                );
-                return;
-              }
-              setError("");
-              setText(value);
-              if (!title)
-                setTitle(file.name.replace(/\.[^.]+$/, "").slice(0, 80));
+              e.target.value = "";
+              void run(async () => {
+                setText(await readNote(file));
+                if (!title)
+                  setTitle(file.name.replace(/\.[^.]+$/, "").slice(0, 80));
+              });
             }}
           />
+        </label>
+        <label>
+          Note title · optional
+          <input
+            maxLength={80}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={firstLine || "Uses the first line of your text"}
+          />
+        </label>
+        <DeckSelect decks={decks} value={deck} change={setDeck} />
+        <label>
+          Import method
+          <select value={method} onChange={(e) => setMethod(e.target.value)}>
+            <option value="later">Save and generate later</option>
+            <option value="manual">Q&amp;A pairs (no AI)</option>
+          </select>
         </label>
         {method === "manual" && (
           <p className="note">
@@ -425,7 +448,19 @@ function TextSource({ decks, refresh, close }: NewProps) {
     </Modal>
   );
 }
-function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
+function Pick({
+  decks,
+  refresh,
+  close,
+  connection,
+  syncDays,
+  manage,
+}: NewProps & {
+  connection: NonNullable<Index["connection"]>;
+  syncDays: number;
+  manage: (dialog: "webhook" | "disconnect") => void;
+}) {
+  const mcp = connection.kind === "mcp";
   const [location, setLocation] = useState<PageLocation>({
     section: "private",
   });
@@ -515,11 +550,42 @@ function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
   ];
   return (
     <Modal
-      title="Choose pages"
+      title="Import from Notion"
       close={() => {
         if (!busy) close();
       }}
     >
+      <div className="between">
+        <div className="grow">
+          <small>Connected · {connection.workspace}</small>
+          <a className="link" href="#/settings">
+            {syncDays === 1
+              ? "Daily sync"
+              : syncDays
+                ? `Sync every ${syncDays} days`
+                : "Manual sync"}
+            <ChevronRight size={15} />
+          </a>
+        </div>
+        {!mcp && (
+          <button
+            className="plain compact"
+            disabled={busy}
+            onClick={() => manage("webhook")}
+          >
+            Webhook
+          </button>
+        )}
+        <button
+          className="plain icon"
+          aria-label="Disconnect Notion"
+          title="Disconnect Notion"
+          disabled={busy}
+          onClick={() => manage("disconnect")}
+        >
+          <Unlink2 />
+        </button>
+      </div>
       <form
         className="search-line"
         onSubmit={(e) => {
@@ -922,6 +988,7 @@ function SourceRow({
   const generation = useAction();
   const [ask, setAsk] = useState<Source | null>(null);
   const notion = source.provider === "notion";
+  const { icon: SourceIcon, name, color } = formats[source.provider];
   const pending = source.status === "pending" && !source.changed;
   const generating = source.generating || generation.busy;
   const busy = generating || sync.busy;
@@ -958,8 +1025,8 @@ function SourceRow({
   return (
     <article className="source">
       <div className="row">
-        <span className={"deck-icon " + (notion ? "lilac" : "mint")}>
-          {notion ? <NotebookText /> : <FileText />}
+        <span className={"deck-icon " + color}>
+          <SourceIcon />
         </span>
         <div className="grow">
           <strong>
@@ -971,8 +1038,9 @@ function SourceRow({
               source.title
             )}
           </strong>
+          {source.path && <small>{source.path}</small>}
           <small>
-            {deck?.title} · {count(source.cards, "card", "cards")} ·{" "}
+            {name} · {deck?.title} · {count(source.cards, "card", "cards")} ·{" "}
             {count(source.pending, "suggestion", "suggestions")}
             {source.images > 0 &&
               " · " + count(source.images, "image", "images")}
@@ -1008,6 +1076,15 @@ function SourceRow({
           {formatTime(source.checked_at, user.timezone)}
         </div>
         <div className="actions">
+          {source.provider === "web" && source.url && (
+            <button
+              className="secondary compact"
+              disabled={busy}
+              onClick={() => open({ web: source.url! })}
+            >
+              <RefreshCw size={15} /> Reimport
+            </button>
+          )}
           {notion && (
             <button
               className="secondary compact"
@@ -1231,11 +1308,7 @@ export function Sources({
     return () => window.clearTimeout(timer);
   }, [data, generating, retry]);
   const [overlay, open] = useState<Overlay | null>(
-    params.get("setup") === "notion"
-      ? "connect"
-      : callback === "ok"
-        ? "pick"
-        : null,
+    callback === "ok" ? "notion" : null,
   );
   const [checked, check] = useState<number[]>([]);
   const [keep, setKeep] = useState(true);
@@ -1243,12 +1316,12 @@ export function Sources({
   const action = useAction();
   const tab = params.get("tab") === "drafts";
   const filter = Number(params.get("source"));
+  const managingNotion = overlay === "disconnect" || overlay === "webhook";
   function close() {
     if (action.busy) return;
-    open(null);
+    open(managingNotion ? "notion" : null);
     action.setError("");
     setKeep(true);
-    if (params.has("setup")) window.history.replaceState(null, "", "#/sources");
   }
   function resolve(ids: number[], accept: boolean, edit?: Draft) {
     void action.run(async () => {
@@ -1279,13 +1352,12 @@ export function Sources({
   const selected = selectable.filter((id) => checked.includes(id));
   const dialogError = <Warning message={action.error} />;
   let modal: ReactNode;
-  if (overlay === "connect") modal = <Connect {...shared} />;
+  if (overlay === "notion") modal = !data.connection && <Connect {...shared} />;
   else if (overlay === "webhook") modal = <WebhookSetup close={close} />;
   else if (overlay === "text") modal = <TextSource {...config} />;
-  else if (overlay === "pick")
-    modal = data.connection && (
-      <Pick {...config} mcp={data.connection.kind === "mcp"} />
-    );
+  else if (overlay === "pdf") modal = <PdfSource {...config} />;
+  else if (overlay === "obsidian")
+    modal = <ObsidianSource {...config} sources={data.sources} />;
   else if (overlay === "disconnect")
     modal = (
       <Modal title="Disconnect Notion?" close={close}>
@@ -1296,7 +1368,7 @@ export function Sources({
             void action.run(async () => {
               await api("/notion/connection", "DELETE");
               refresh("Notion disconnected.");
-              close();
+              open(null);
             });
           }}
         >
@@ -1313,6 +1385,10 @@ export function Sources({
           />
         </form>
       </Modal>
+    );
+  else if (overlay && "web" in overlay)
+    modal = (
+      <WebSource {...config} sources={data.sources} initialUrl={overlay.web} />
     );
   else if (overlay && "passages" in overlay)
     modal = <Material source={overlay.passages} close={close} />;
@@ -1357,7 +1433,7 @@ export function Sources({
         >
           <p>
             Memoraize will remove passages and suggestions from “
-            {overlay.remove.title}”. The original page will stay intact.
+            {overlay.remove.title}”. The original material will stay intact.
           </p>
           <label className="checkbox">
             <input
@@ -1379,16 +1455,38 @@ export function Sources({
     );
   return (
     <>
-      <div className="page-title between">
-        <div>
-          <h1>Sources</h1>
-          <p>Choose which notes to turn into cards.</p>
-        </div>
-        <button className="secondary" onClick={() => open("text")}>
-          <FileText size={18} />
-          Import text
-        </button>
+      <div className="page-title">
+        <h1>Sources</h1>
+        <p>Choose what you’d like to turn into cards.</p>
       </div>
+      {!tab && (
+        <div
+          className="import-options"
+          role="group"
+          aria-label="Import sources"
+        >
+          {(["text", "pdf", "web", "obsidian", "notion"] as const).map(
+            (provider) => {
+              const { icon: Icon, name, color } = formats[provider];
+              return (
+                <button
+                  className="panel"
+                  key={provider}
+                  onClick={() =>
+                    open(provider === "web" ? { web: "" } : provider)
+                  }
+                >
+                  <span className={"deck-icon " + color}>
+                    <Icon size={21} />
+                  </span>
+                  {provider === "text" ? "Paste text" : name}
+                  <ChevronRight size={16} />
+                </button>
+              );
+            },
+          )}
+        </div>
+      )}
       {authorizing && (
         <div className="warning">
           Couldn’t connect to Notion. Try again.
@@ -1400,60 +1498,6 @@ export function Sources({
             <X />
           </button>
         </div>
-      )}
-      {!tab && (
-        <section className="panel connection">
-          <span className="deck-icon lilac">
-            <NotebookText size={22} />
-          </span>
-          <div className="grow">
-            <h3>Notion</h3>
-            <p>
-              {data.connection
-                ? "Connected · " + data.connection.workspace
-                : "Import pages and track changes to your notes."}
-            </p>
-            {data.connection && (
-              <a className="link" href="#/settings">
-                {user.sync_days === 1
-                  ? "Daily sync"
-                  : user.sync_days
-                    ? `Sync every ${user.sync_days} days`
-                    : "Manual sync"}{" "}
-                <ChevronRight size={15} />
-              </a>
-            )}
-          </div>
-          {data.connection ? (
-            <div className="actions">
-              {data.connection.kind !== "mcp" && (
-                <button
-                  className="plain compact"
-                  onClick={() => open("webhook")}
-                >
-                  Webhook
-                </button>
-              )}
-              <button className="primary" onClick={() => open("pick")}>
-                <Plus size={17} />
-                Choose pages
-              </button>
-              <button
-                className="plain icon"
-                aria-label="Disconnect Notion"
-                title="Disconnect Notion"
-                onClick={() => open("disconnect")}
-              >
-                <Unlink2 />
-              </button>
-            </div>
-          ) : (
-            <button className="primary" onClick={() => open("connect")}>
-              <Link2 size={18} />
-              Connect Notion
-            </button>
-          )}
-        </section>
       )}
       <div className="source-tabs">
         <a href="#/sources" aria-current={!tab ? "page" : undefined}>
@@ -1542,16 +1586,19 @@ export function Sources({
       ) : (
         <section className="panel empty">
           <span className="deck-icon mint">
-            <NotebookText />
+            <Files />
           </span>
           <h3>Your study notes</h3>
-          <p>
-            Connect Notion or import text. You decide which cards to review.
-          </p>
-          <button className="link" onClick={() => open("text")}>
-            Import your first note <ArrowRight size={16} />
-          </button>
+          <p>Add a source above. You decide which suggestions become cards.</p>
         </section>
+      )}
+      {data.connection && (overlay === "notion" || managingNotion) && (
+        <Pick
+          {...config}
+          connection={data.connection}
+          syncDays={user.sync_days}
+          manage={open}
+        />
       )}
       {modal}
     </>

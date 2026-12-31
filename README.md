@@ -4,6 +4,9 @@ Turn your notes into flashcards, answer in your own words and decide how
 hard it was to remember. [FSRS](docs/anki.md#shipped-scheduler) schedules the
 next review. Each installation has one learner and its own PostgreSQL database.
 
+[Bring your own material](docs/setup.md#importing-study-material) by pasting text,
+selecting PDF pages, entering a public URL or choosing notes from Obsidian or Notion.
+
 [Try a card](#a-review) · [Run locally](#quick-start) · [How it works](docs/architecture.md) · [Contribute](CONTRIBUTING.md) · [AGPLv3](LICENSE.txt)
 
 The interface is in English. In **Settings**, choose **Portuguese (Brazil)**
@@ -73,7 +76,9 @@ Keep the data volume and `.env.docker/` private and backed up.
 
 | When you… | What happens |
 | --- | --- |
-| Write cards, import `question :: answer` pairs or review manually | The app uses your own server and database. |
+| Write cards, paste text, import `question :: answer` pairs or review manually | The app uses your own server and database. |
+| Select PDF pages or Obsidian notes | Your browser reads the files locally. Your server saves the selected text, title, page numbers or relative note paths. |
+| Preview a web page | Your server requests the public URL without your browser cookies. You can edit the extracted text before saving it with the final link. |
 | Connect Notion | You authorize access and choose pages to import. Sync refreshes selected sources. |
 | Generate cards with AI | After confirmation, the server sends the selected material, optional images and related cards to OpenAI. You can edit or reject suggestions before they enter your deck. |
 | Dictate or ask for feedback | OpenAI receives the recording for transcription or the card context and your answer for grading. The app does not save recordings. |

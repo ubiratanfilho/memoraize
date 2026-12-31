@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 from backend import ai
 from backend.auth import User, decrypt, encrypt
 from backend.charts import prepare_review
-from backend.connectors.notion import display_excerpt
+from backend.connectors import display_excerpt
 from backend.db import utc_now
 from backend.models import Check, Queue, RatingRequest, ReviewChat, ReviewLimit, Undo
 

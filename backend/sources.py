@@ -4,24 +4,18 @@ import os
 import re
 from datetime import timedelta
 from time import monotonic
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Body, HTTPException, Request
 from psycopg.types.json import Jsonb
 from pydantic import Field, ValidationError
 
 from backend import ai
 from backend.auth import DB, Member, User, digest
 from backend.charts import Exercise, exercise
-from backend.connectors.notion import (
-    Notion,
-    Page,
-    display_excerpt,
-    load_images,
-    page_id,
-    text_passages,
-)
+from backend.connectors import Page, display_excerpt, text_passages, web
+from backend.connectors.notion import Notion, load_images, page_id
 from backend.db import utc_now
 from backend.library import get_deck
 from backend.models import Draft, Payload, Title
@@ -32,11 +26,52 @@ DRAFT_LIMIT = 16
 
 class SourceInput(Payload):
     deck_id: int
-    provider: Literal["notion", "text"]
     title: Title
-    external_id: str | None = Field(default=None, max_length=650)
-    text: str = Field(default="", max_length=60000)
+
+
+class NotionInput(SourceInput):
+    provider: Literal["notion"]
+    external_id: str = Field(max_length=650)
     include_children: bool = False
+
+
+class TextInput(SourceInput):
+    provider: Literal["text"]
+    text: str = Field(max_length=60000)
+
+
+class NoteInput(SourceInput):
+    provider: Literal["web", "obsidian"]
+    external_id: str = Field(min_length=1, max_length=2048)
+    text: str = Field(max_length=60000)
+    previous_revision: str | None = Field(default=None, max_length=64)
+
+
+class PdfPage(Payload):
+    number: int = Field(strict=True, ge=1)
+    text: str = Field(min_length=1, max_length=60000)
+
+
+class PdfInput(SourceInput):
+    provider: Literal["pdf"]
+    pages: list[PdfPage] = Field(min_length=1, max_length=100)
+
+    def to_page(self) -> Page:
+        if sum(len(p.text) for p in self.pages) > 60000:
+            raise HTTPException(422, "source_large")
+        numbers = [p.number for p in self.pages]
+        if numbers != sorted(set(numbers)):
+            raise HTTPException(422, "invalid_fields")
+        passages = [
+            passage
+            for p in self.pages
+            for passage in text_passages(p.text, f"pdf:{p.number}:")
+        ]
+        return Page(self.title, passages, "")
+
+
+class WebLink(Payload):
+    url: str = Field(min_length=1, max_length=2048)
 
 
 class Resolution(Payload):
@@ -66,11 +101,11 @@ def revision(page: Page):
     return digest(json.dumps(page.passages, sort_keys=True, ensure_ascii=False))
 
 
-def find_notion_source(user, uid):
+def find_source(user, provider, uid):
     return user.db.execute(
-        """SELECT * FROM sources WHERE member=%s AND provider='notion'
+        """SELECT * FROM sources WHERE member=%s AND provider=%s
         AND external_id=%s""",
-        (user.id, uid),
+        (user.id, provider, uid),
     ).fetchone()
 
 
@@ -82,6 +117,7 @@ def sources(user: User):
     ).fetchone()
     material = db.execute(
         """SELECT s.id,s.deck_id,s.title,s.provider,s.url,s.status,s.changed,s.checked_at,
+        CASE WHEN s.provider='obsidian' THEN s.external_id END AS path,
         s.revision,s.generation_id,
         coalesce(s.generation_started_at > now()-interval '5 minutes',false) AS generating,
         CASE WHEN s.generation_started_at <= now()-interval '5 minutes' THEN 'provider_timeout'
@@ -106,41 +142,88 @@ def sources(user: User):
     return {"sources": material, "proposals": drafts, "connection": connection}
 
 
+@router.post("/sources/web/preview")
+def preview_web(body: WebLink, user: User):
+    return web.preview(body.url)
+
+
 @router.post("/sources")
-def add_source(body: SourceInput, user: User):
+def add_source(
+    user: User,
+    body: Annotated[
+        NotionInput | TextInput | NoteInput | PdfInput, Body(discriminator="provider")
+    ],
+):
     uid = None
     previous = None
+    traverse = False
     if body.provider == "notion":
         get_deck(user, body.deck_id)
-        uid = page_id(body.external_id or "")
-        if body.include_children:
-            previous = find_notion_source(user, uid)
+        uid = page_id(body.external_id)
+        traverse = body.include_children
+        if traverse:
+            previous = find_source(user, body.provider, uid)
         page = Notion(user).read(uid)
+    elif body.provider == "pdf":
+        page = body.to_page()
     else:
-        page = Page(body.title, text_passages(body.text), "")
-    traverse = uid is not None and body.include_children
+        url = ""
+        if body.provider == "web":
+            uid = url = str(web.web_url(body.external_id))
+        elif body.provider == "obsidian":
+            uid = body.external_id
+            if (
+                not uid.lower().endswith(".md")
+                or "\\" in uid
+                or any(not part or part.startswith(".") for part in uid.split("/"))
+                or len(uid.encode()) > 2048
+                or "\x00" in uid
+            ):
+                raise HTTPException(422, "invalid_fields")
+        page = Page(body.title, text_passages(body.text), url)
+    if "\x00" in page.title or any("\x00" in p["text"] for p in page.passages):
+        raise HTTPException(422, "invalid_fields")
     if not page.passages and not traverse:
         raise HTTPException(422, "source_children" if page.children else "source_empty")
     rev = revision(page)
+    if body.provider == "pdf":
+        uid = rev
     with user.db.transaction():
         user.lock()
         get_deck(user, body.deck_id)
         if (
-            uid
+            body.provider == "notion"
             and not user.db.execute(
                 "SELECT 1 FROM connections WHERE member=%s", (user.id,)
             ).fetchone()
         ):
             raise HTTPException(409, "notion_disconnected")
-        if traverse:
-            existing = find_notion_source(user, uid)
+        if body.provider in ("pdf", "web", "obsidian"):
+            existing = find_source(user, body.provider, uid)
+            if (
+                existing
+                and existing["revision"] == rev
+                and (body.provider == "pdf" or existing["title"] == page.title)
+            ):
+                return {"id": existing["id"], "added": False, "changed": False}
+            if (
+                body.provider != "pdf"
+                and (existing["revision"] if existing else None)
+                != body.previous_revision
+            ):
+                raise HTTPException(409, "source_changed")
+            if existing:
+                store_page(user, existing, page, rev)
+                return {"id": existing["id"], "added": False, "changed": True}
+        elif traverse:
+            existing = find_source(user, body.provider, uid)
             if existing or not page.passages:
                 if existing:
                     if existing["revision"] != rev and (
                         not previous or previous["revision"] != existing["revision"]
                     ):
                         raise HTTPException(409, "source_changed")
-                    store_notion_page(user, existing, page, rev)
+                    store_page(user, existing, page, rev)
                 return {
                     "id": existing["id"] if page.passages else None,
                     "children": page.children,
@@ -162,6 +245,8 @@ def add_source(body: SourceInput, user: User):
         ).fetchone()
         if traverse:
             return {**saved, "children": page.children, "added": True}
+        if body.provider in ("pdf", "web", "obsidian"):
+            return {**saved, "added": True, "changed": False}
         return saved
 
 
@@ -220,10 +305,10 @@ def refresh_source(user: Member, source_id: int):
             "SELECT 1 FROM connections WHERE member=%s", (user.id,)
         ).fetchone():
             raise HTTPException(409, "notion_disconnected")
-        return store_notion_page(user, live, page, new_rev)
+        return store_page(user, live, page, new_rev)
 
 
-def store_notion_page(user, source, page, new_rev):
+def store_page(user, source, page, new_rev):
     source_id = source["id"]
     changed = source["revision"] != new_rev
     if changed:

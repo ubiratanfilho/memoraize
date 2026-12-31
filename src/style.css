@@ -87,6 +87,9 @@ figure {
 body {
   min-width: 300px;
 }
+body:has(dialog[open]) {
+  overflow: hidden;
+}
 ul {
   padding-left: 20px;
 }
@@ -1684,7 +1687,46 @@ footer a:hover,
 }
 
 /* Source material and account preferences */
-.connection,
+.import-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.import-options button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 16px;
+  font-weight: 640;
+  text-align: left;
+}
+.import-options button:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+.import-options button > svg {
+  margin-left: auto;
+  color: var(--muted);
+}
+.import-options .deck-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+.note-picker.stack {
+  gap: 10px;
+}
+.note-picker .picker .checkbox {
+  padding: 11px 14px;
+}
+.note-picker .picker .checkbox:hover,
+.page-preview {
+  background: var(--canvas);
+}
+.page-preview {
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
 .source-tabs,
 .source-tabs a,
 .source-tabs b,
@@ -1692,18 +1734,6 @@ footer a:hover,
 .settings-section h2 {
   display: flex;
   align-items: center;
-}
-.connection {
-  gap: 19px;
-  padding: 24px 26px;
-}
-.connection p {
-  font-size: 14px;
-  margin-top: 4px;
-}
-.connection .link {
-  font-size: 13px;
-  margin-top: 6px;
 }
 .source-tabs {
   margin: 27px 0 22px;
@@ -2563,8 +2593,21 @@ progress::-moz-progress-bar {
   .new-card {
     padding: 10px 13px;
   }
+  .import-options button {
+    gap: 8px;
+    padding: 13px 10px;
+    font-size: 14px;
+  }
 }
 @media (max-width: 940px) {
+  .import-options button {
+    flex-direction: column;
+    padding: 14px 0;
+    text-align: center;
+  }
+  .import-options button > svg {
+    display: none;
+  }
   .nav-inner,
   .page {
     width: calc(100% - 44px);
@@ -2613,9 +2656,6 @@ progress::-moz-progress-bar {
   }
   .bars {
     gap: 8px;
-  }
-  .connection .actions {
-    gap: 4px;
   }
 }
 
@@ -2785,17 +2825,6 @@ progress::-moz-progress-bar {
   .split-section {
     display: block;
   }
-  .connection {
-    padding: 20px;
-    flex-wrap: wrap;
-    gap: 14px;
-  }
-  .connection > .grow {
-    min-width: 60%;
-  }
-  .connection .actions {
-    width: 100%;
-  }
 
   .auth-fields input,
   input,
@@ -2899,6 +2928,28 @@ progress::-moz-progress-bar {
   }
 }
 @media (max-width: 550px) {
+  .import-options {
+    gap: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .import-options .deck-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .import-options button {
+    border: 0;
+    border-radius: 14px;
+    padding: 12px 0;
+    font-size: 12px;
+    letter-spacing: -0.025em;
+  }
+  .import-options button:hover {
+    box-shadow: none;
+    background: var(--canvas);
+  }
   .page-title h1 {
     font-size: 27px;
   }
@@ -3102,15 +3153,6 @@ progress::-moz-progress-bar {
   .select-line .compact {
     padding: 8px;
   }
-  .connection p {
-    font-size: 13px;
-  }
-  .connection .actions {
-    justify-content: space-between;
-  }
-  .connection > .primary {
-    width: 100%;
-  }
   .dialog-body {
     padding: 19px;
     gap: 16px;
@@ -3312,6 +3354,9 @@ progress::-moz-progress-bar {
 @media (max-width: 370px) {
   :root {
     --gutter: 14px;
+  }
+  .import-options button {
+    font-size: 11px;
   }
   .deck-heading .deck-icon,
   .library-filters .search > svg {

@@ -11,7 +11,7 @@ those two operations. Postgres owns that state.
 | API | Python 3.13, FastAPI, psycopg | Apply study rules, authorize access and serialize changes inside database transactions. |
 | Scheduling | [py-fsrs](https://github.com/open-spaced-repetition/py-fsrs), 90% desired retention initially | Predict the next interval from a rating and the card state. Memoraize chooses eligible cards, enforces limits, and keeps the review log. |
 | Storage | PostgreSQL 17 in Docker or [Neon PostgreSQL](https://neon.com/docs/connect/connection-pooling) on Vercel | Persist user data and integration credentials across requests. |
-| Content | A Notion connector and a text importer | Separate source access, updates and provenance from draft generation. |
+| Content | Pasted text, PDF.js, HTTPX and lxml for web pages, Obsidian Markdown and Notion | Read local files in the browser and keep source retrieval separate from draft generation. |
 | Generation | [OpenAI Responses API](https://developers.openai.com/api/docs/models/gpt-6.1-terra), `gpt-6.1-terra` with high reasoning effort | One confirmed request per source. Include selected text, related cards and optional Notion images. Validate proposals before review. |
 | Charts | Pydantic specifications and responsive React SVG | Derive the exercise and solution from the same numbers. No externally supplied markup or scripts. |
 | Evaluation | OpenAI Responses API, `gpt-6-luna` by default with low reasoning effort | Check an answer against the current example and rubric. Only the learner records a rating. |
