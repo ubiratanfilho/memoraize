@@ -538,12 +538,6 @@ export function Study({
                     </button>
                   )}
                 </div>
-                {canEvaluate && (
-                  <p className="note center-text">
-                    Grading sends the card and your answer to OpenAI. API
-                    charges apply.
-                  </p>
-                )}
               </div>
             )}
           </section>
