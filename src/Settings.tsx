@@ -59,9 +59,7 @@ function KeySettings({
         </span>
       </div>
       <p>
-        Card generation, dictation, grading and review chats use the paid OpenAI
-        API. Memoraize uses GPT-6.1 Terra with high reasoning effort for card
-        generation and review chats.
+        An API key enables card generation, dictation, grading and review chats.
       </p>
       {(!user.has_key || user.custom_key) && (
         <form
@@ -252,8 +250,7 @@ export function Settings({
             </label>
           </div>
           <p className="note">
-            This language guides card generation, grading and chat replies. When
-            you finish dictating, OpenAI receives your audio for transcription.
+            This language guides card generation, grading and chat replies.
             Memoraize saves neither recordings nor transcripts.
           </p>
         </section>

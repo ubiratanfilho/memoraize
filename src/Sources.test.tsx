@@ -93,8 +93,7 @@ test("AI drafting requires confirmation and sends only the selection and version
   );
   expect(host.textContent).toContain("Ready to generate");
   await click("Generate with AI");
-  expect(host.textContent).toContain("GPT-6.1 Terra");
-  expect(host.textContent).toContain("will be charged");
+  expect(host.querySelector("dialog")?.textContent).toContain("Probability");
   expect(host.textContent).toContain("Include 9 Notion images");
   const imageChoice = () =>
     host.querySelector<HTMLInputElement>('dialog input[type="checkbox"]')!;

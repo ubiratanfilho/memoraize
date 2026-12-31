@@ -167,7 +167,7 @@ export function Dictation({ insert }: { insert: (text: string) => void }) {
               ? "Starting microphone…"
               : phase === "sending"
                 ? "Transcribing…"
-                : "Record up to 90 seconds. When you finish, your audio will be sent to OpenAI.")}
+                : "Record up to 90 seconds.")}
         </p>
       )}
     </div>

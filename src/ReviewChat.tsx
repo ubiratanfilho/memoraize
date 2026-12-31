@@ -191,11 +191,6 @@ export function ReviewChat({
               <SendHorizontal />
             </button>
           </div>
-          <small>
-            Each message sends the card, your answer, feedback and recent chat
-            to GPT-6.1 Terra with high reasoning effort. OpenAI API charges
-            apply.
-          </small>
         </form>
       )}
     </>

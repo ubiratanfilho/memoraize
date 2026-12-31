@@ -299,9 +299,6 @@ h3 a:hover,
   color: var(--muted);
   font-weight: 450;
 }
-.center-text {
-  text-align: center;
-}
 .center {
   align-self: center;
   justify-self: center;

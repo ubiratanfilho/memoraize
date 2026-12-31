@@ -874,15 +874,8 @@ function Generate({
       >
         <div className="generation-summary">
           <Sparkles size={18} />
-          <div>
-            <strong>{source.title}</strong>
-            <p className="note">GPT-6.1 Terra · High reasoning effort</p>
-          </div>
+          <strong>{source.title}</strong>
         </div>
-        <p>
-          OpenAI will receive this note and up to 45 related cards or
-          suggestions. Your API account will be charged for this request.
-        </p>
         {source.images > 0 &&
           (source.images > 12 ? (
             <p className="note">
