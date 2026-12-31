@@ -25,14 +25,21 @@ uses the [Responses API](https://developers.openai.com/api/docs/guides/images-vi
 with `gpt-6.1-terra`, high reasoning effort and strict structured output.
 The first input part contains the selected note and up to 45 related cards
 and proposals. Each included image follows its own text label and uses an
-inline image data URL. The API key stays on the server. Generation, answer
-grading and dictation are billed separately from a ChatGPT subscription.
+inline image data URL. The API key stays on the server. OpenAI bills for
+generation, grading, review chat and dictation separately from ChatGPT.
 Use the [generation lifecycle](architecture.md#generation-lifecycle) to
 check the state of a request before retrying.
 
 **Grading.** A separate request checks one answer against the current
 question, reference answer, criteria, evidence and chart. The learner
 chooses the rating independently.
+
+**Review chat.** For an incorrect or partial grade, the learner can ask a
+follow-up in the same review. Each reply uses the [current attempt](architecture.md#evaluating-answers)
+and recent conversation in the learner's study language. GPT-6.1 Terra
+uses high reasoning effort and [streams](https://developers.openai.com/api/docs/guides/streaming-responses)
+Markdown with LaTeX formulas. The browser adds a reply to the next request
+only after the server confirms completion.
 
 **Dictation.** [File transcription](https://developers.openai.com/api/docs/guides/speech-to-text)
 returns editable text. Submitting the recording does not trigger grading.
@@ -179,12 +186,13 @@ changes the review history.
 
 Pass the relevant schema in [`text.format`](https://developers.openai.com/api/docs/guides/structured-outputs)
 with strict validation.
-The two prompts belong in separate requests. Validate
+Drafting and grading use separate requests. Validate
 the final result before using it. Treat a refusal or an interrupted turn as
 an unfinished task. A valid JSON shape alone cannot establish factual accuracy.
 
 The authoritative schemas are `Batch.model_json_schema()` and
-`Evaluation.model_json_schema()` in [the AI module](../backend/ai.py).
+`Evaluation.model_json_schema()`
+in [the AI module](../backend/ai.py).
 The [chart validators](../backend/charts.py) additionally enforce ordering,
 valid ranges and an unambiguous answer for each exercise.
 

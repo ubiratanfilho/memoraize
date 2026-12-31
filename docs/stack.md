@@ -15,6 +15,7 @@ those two operations. Postgres owns that state.
 | Generation | [OpenAI Responses API](https://developers.openai.com/api/docs/models/gpt-6.1-terra), `gpt-6.1-terra` with high reasoning effort | One confirmed request per source. Include selected text, related cards and optional Notion images. Validate proposals before review. |
 | Charts | Pydantic specifications and responsive React SVG | Derive the exercise and solution from the same numbers. No externally supplied markup or scripts. |
 | Evaluation | OpenAI Responses API, `gpt-6-luna` by default with low reasoning effort | Check an answer against the current example and rubric. Only the learner records a rating. |
+| Review chat | `gpt-6.1-terra` with high reasoning effort, markdown-it, Remend and KaTeX | Stream explanations with formatted text and equations in the same review. |
 | Dictation | MediaRecorder and OpenAI GPT-Transcribe | Fill an editable draft from one recording. Each transcription uses the API. |
 | Quality | Pytest, isolated PostgreSQL, TypeScript checks and browser tests | Exercise the actual persistence path and inspect the phone and desktop experiences. |
 
@@ -27,5 +28,5 @@ sync, a desktop profile, and a persistent server disk are unnecessary.
 
 Keep all credentials outside Git. The server uses the same OpenAI API
 in local development and production. The interface uses US English. The study
-language controls card generation and grading independently. Dates and times
+language controls card generation, grading and chat replies. Dates and times
 use the learner’s time zone.

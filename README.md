@@ -7,7 +7,8 @@ next review. Each installation has one learner and its own PostgreSQL database.
 [Try a card](#a-review) · [Run locally](#quick-start) · [How it works](docs/architecture.md) · [Contribute](CONTRIBUTING.md) · [AGPLv3](LICENSE.txt)
 
 The interface is in English. In **Settings**, choose **Portuguese (Brazil)**
-or **English (US)** as your **Study language** for card generation and grading.
+or **English (US)** as your **Study language** for card generation, grading
+and chat replies.
 
 ![Memoraize in dark mode. One review completed, four cards left today and three starter decks.](docs/screenshots/overview.jpg)
 
@@ -33,6 +34,11 @@ Suppose you got it right after a long pause. **Hard** would bring
 this new card back in 5 minutes and 30 seconds. If you needed the answer to
 remember the denominator, choose **Again**. In this example that
 means 1 minute. Only your rating changes the schedule.
+
+If you answered “40%” and used **Grade with AI**, choose **Ask AI** to ask
+“Why divide by 100?” The chat already has the card, your answer and the
+feedback. Replies stream into the review with formatted text and equations.
+You can follow up until you leave the card or edit your answer.
 
 </details>
 
@@ -71,6 +77,7 @@ Keep the data volume and `.env.docker/` private and backed up.
 | Connect Notion | You authorize access and choose pages to import. Sync refreshes selected sources. |
 | Generate cards with AI | After confirmation, the server sends the selected material, optional images and related cards to OpenAI. You can edit or reject suggestions before they enter your deck. |
 | Dictate or ask for feedback | OpenAI receives the recording for transcription or the card context and your answer for grading. The app does not save recordings. |
+| Send a follow-up after grading | OpenAI receives the card context, your answer, the grade and feedback, your question and up to eight previous exchanges. Memoraize keeps the chat in memory only. |
 
 AI features use your own paid API key. Importing notes and scheduling
 reviews never trigger a model call. Read the [provider setup](docs/setup.md#ai-features)

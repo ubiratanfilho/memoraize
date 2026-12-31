@@ -44,6 +44,7 @@ import {
 import { Dictation } from "./Dictation";
 import { MathText } from "./MathText";
 import { CardChart } from "./CardChart";
+import { ReviewChat } from "./ReviewChat";
 
 const statusText = {
   correct: "Correct",
@@ -405,7 +406,13 @@ export function Study({
                       <button
                         className="link"
                         disabled={busy}
-                        onClick={() => setResult({ ...result, verdict: null })}
+                        onClick={() =>
+                          setResult({
+                            ...result,
+                            verdict: null,
+                            chat_token: null,
+                          })
+                        }
                       >
                         I disagree with this grade
                       </button>
@@ -413,12 +420,19 @@ export function Study({
                     <p>
                       <MathText text={result.verdict.feedback} />
                     </p>
-                    {["incorrect", "partial"].includes(
-                      result.verdict.verdict,
-                    ) && (
-                      <p>
-                        If you missed a key point, choose <b>Again</b>.
-                      </p>
+                    {result.chat_token && (
+                      <div className="verdict-follow-up">
+                        <span>
+                          If you missed a key point, choose <b>Again</b>.
+                        </span>
+                        <ReviewChat
+                          key={question.attempt}
+                          attempt={question.attempt}
+                          token={result.chat_token}
+                          disabled={busy || reload}
+                          onStale={() => setReload(true)}
+                        />
+                      </div>
                     )}
                   </div>
                 )}
