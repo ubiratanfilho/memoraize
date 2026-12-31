@@ -35,7 +35,7 @@ import { Sources } from "./sources/Sources";
 import { Study } from "./study/Study";
 import { Brand, Loading, SourceLinks, Warning } from "./components/ui";
 import { initializeTheme, ThemeToggle } from "./components/ThemeToggle";
-import "./style.css";
+import "./styles/index.css";
 
 let invitation =
   new URLSearchParams(location.hash.slice(1)).get("activate") || "";
