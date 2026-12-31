@@ -8,6 +8,7 @@ import type { Home, User } from "./data";
 async function renderSources(
   hasKey: boolean,
   request: (path: string, init: RequestInit) => Promise<Response>,
+  connectionKind: string | null = "mcp",
 ) {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   HTMLDialogElement.prototype.showModal = function () {
@@ -44,7 +45,10 @@ async function renderSources(
       return Response.json({
         sources: [source],
         proposals: [],
-        connection: { kind: "mcp", workspace: "Demo" },
+        connection: connectionKind && {
+          kind: connectionKind,
+          workspace: "Demo",
+        },
       });
     }
     return request(path, init);
@@ -111,6 +115,80 @@ test("AI drafting requires confirmation and sends only the selection and version
   expect(requests).toHaveLength(1);
 });
 
+test("Notion appears alongside the other four sources before authorization", async () => {
+  const request = vi.fn();
+  const { host, click } = await renderSources(false, request, null);
+  const options = host.querySelector('[aria-label="Import sources"]')!;
+  expect(
+    [...options.querySelectorAll("button.panel")].map((b) => b.textContent),
+  ).toEqual(["Paste text", "PDF", "Web page", "Obsidian", "Notion"]);
+  expect(options.querySelector(".primary")).toBeNull();
+  expect(host.textContent).not.toContain("Connect Notion");
+  await click("Notion");
+  expect(host.querySelector("dialog")?.getAttribute("aria-label")).toBe(
+    "Connect to Notion",
+  );
+  expect(host.textContent).toContain("Continue to Notion");
+  expect(request).not.toHaveBeenCalled();
+});
+
+test("Notion connection controls stay in the picker and canceling keeps the selection", async () => {
+  const request = vi.fn(async () =>
+    Response.json({
+      pages: [{ id: "one", title: "Algebra", kind: "page" }],
+      next_cursor: null,
+    }),
+  );
+  const { host, click, refresh } = await renderSources(
+    false,
+    request,
+    "internal",
+  );
+  expect(host.textContent).not.toContain("Connected · Demo");
+  expect(host.textContent).not.toContain("Webhook");
+  await click("Notion");
+  const picker = host.querySelector("dialog")!;
+  expect(picker.textContent).toContain("Connected · Demo");
+  expect(picker.querySelector('a[href="#/settings"]')?.textContent).toContain(
+    "Manual sync",
+  );
+  const checkbox = picker.querySelector<HTMLInputElement>(
+    '[aria-label="Select Algebra"]',
+  )!;
+  await act(async () => checkbox.click());
+  await click("Webhook");
+  const webhook = host.querySelector(
+    'dialog[aria-label="Change notifications"]',
+  )!;
+  await act(async () =>
+    webhook.querySelector<HTMLButtonElement>('[aria-label="Close"]')!.click(),
+  );
+  const unlink = picker.querySelector<HTMLButtonElement>(
+    '[aria-label="Disconnect Notion"]',
+  )!;
+  await act(async () => unlink.click());
+  const disconnect = host.querySelector(
+    'dialog[aria-label="Disconnect Notion?"]',
+  )!;
+  await act(async () =>
+    disconnect
+      .querySelector<HTMLButtonElement>('[aria-label="Close"]')!
+      .click(),
+  );
+  expect(host.querySelector("dialog")).toBe(picker);
+  expect(checkbox.checked).toBe(true);
+  expect(request).toHaveBeenCalledOnce();
+  await act(async () => unlink.click());
+  await click("Disconnect");
+  expect(request).toHaveBeenLastCalledWith(
+    "/api/notion/connection",
+    expect.objectContaining({ method: "DELETE" }),
+  );
+  expect(refresh).toHaveBeenCalledWith("Notion disconnected.");
+  expect(host.querySelector("dialog")).toBeNull();
+  expect(document.body.style.overflow).toBe("");
+});
+
 test("importing a Notion index saves its child without starting a paid request", async () => {
   const page = { id: "index", title: "Statistics", kind: "page" };
   const child = { id: "note", title: "Regression", kind: "page" };
@@ -131,7 +209,8 @@ test("importing a Notion index saves its child without starting a paid request",
       );
     },
   );
-  await click("Choose pages");
+  await click("Notion");
+  expect(host.querySelector("dialog")?.textContent).not.toContain("Webhook");
   const checkbox = host.querySelector<HTMLInputElement>(
     '[aria-label="Select Statistics"]',
   )!;

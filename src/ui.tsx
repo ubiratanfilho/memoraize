@@ -111,12 +111,7 @@ export function Modal({
     const node = ref.current!;
     node.showModal();
     node.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      node.close();
-      document.body.style.overflow = overflow;
-    };
+    return () => node.close();
   }, []);
   return (
     <dialog

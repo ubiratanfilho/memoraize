@@ -8,6 +8,7 @@ import {
   ExternalLink,
   ClipboardPaste,
   File,
+  Files,
   Gem,
   Globe,
   Link2,
@@ -97,8 +98,7 @@ type Overlay =
   | "pdf"
   | "obsidian"
   | { web: string }
-  | "connect"
-  | "pick"
+  | "notion"
   | "disconnect"
   | "webhook"
   | { passages: Source }
@@ -111,7 +111,7 @@ const formats = {
   pdf: { icon: File, name: "PDF", color: "rose" },
   web: { icon: Globe, name: "Web page", color: "sky" },
   obsidian: { icon: Gem, name: "Obsidian", color: "lilac" },
-  notion: { icon: NotebookText, name: "Notion", color: "lilac" },
+  notion: { icon: NotebookText, name: "Notion", color: "peach" },
 };
 const labels = {
   create: "New",
@@ -168,7 +168,6 @@ function Connect({ close, refresh }: Shared) {
               void run(async () => {
                 await api("/notion/token", "PUT", { value });
                 refresh("Notion connected. Choose pages to import.");
-                close();
               });
             }}
           >
@@ -449,7 +448,19 @@ function TextSource({ decks, refresh, close }: NewProps) {
     </Modal>
   );
 }
-function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
+function Pick({
+  decks,
+  refresh,
+  close,
+  connection,
+  syncDays,
+  manage,
+}: NewProps & {
+  connection: NonNullable<Index["connection"]>;
+  syncDays: number;
+  manage: (dialog: "webhook" | "disconnect") => void;
+}) {
+  const mcp = connection.kind === "mcp";
   const [location, setLocation] = useState<PageLocation>({
     section: "private",
   });
@@ -539,11 +550,42 @@ function Pick({ decks, refresh, close, mcp }: NewProps & { mcp: boolean }) {
   ];
   return (
     <Modal
-      title="Choose pages"
+      title="Import from Notion"
       close={() => {
         if (!busy) close();
       }}
     >
+      <div className="between">
+        <div className="grow">
+          <small>Connected · {connection.workspace}</small>
+          <a className="link" href="#/settings">
+            {syncDays === 1
+              ? "Daily sync"
+              : syncDays
+                ? `Sync every ${syncDays} days`
+                : "Manual sync"}
+            <ChevronRight size={15} />
+          </a>
+        </div>
+        {!mcp && (
+          <button
+            className="plain compact"
+            disabled={busy}
+            onClick={() => manage("webhook")}
+          >
+            Webhook
+          </button>
+        )}
+        <button
+          className="plain icon"
+          aria-label="Disconnect Notion"
+          title="Disconnect Notion"
+          disabled={busy}
+          onClick={() => manage("disconnect")}
+        >
+          <Unlink2 />
+        </button>
+      </div>
       <form
         className="search-line"
         onSubmit={(e) => {
@@ -1266,7 +1308,7 @@ export function Sources({
     return () => window.clearTimeout(timer);
   }, [data, generating, retry]);
   const [overlay, open] = useState<Overlay | null>(
-    callback === "ok" ? "pick" : null,
+    callback === "ok" ? "notion" : null,
   );
   const [checked, check] = useState<number[]>([]);
   const [keep, setKeep] = useState(true);
@@ -1274,9 +1316,10 @@ export function Sources({
   const action = useAction();
   const tab = params.get("tab") === "drafts";
   const filter = Number(params.get("source"));
+  const managingNotion = overlay === "disconnect" || overlay === "webhook";
   function close() {
     if (action.busy) return;
-    open(null);
+    open(managingNotion ? "notion" : null);
     action.setError("");
     setKeep(true);
   }
@@ -1309,16 +1352,12 @@ export function Sources({
   const selected = selectable.filter((id) => checked.includes(id));
   const dialogError = <Warning message={action.error} />;
   let modal: ReactNode;
-  if (overlay === "connect") modal = <Connect {...shared} />;
+  if (overlay === "notion") modal = !data.connection && <Connect {...shared} />;
   else if (overlay === "webhook") modal = <WebhookSetup close={close} />;
   else if (overlay === "text") modal = <TextSource {...config} />;
   else if (overlay === "pdf") modal = <PdfSource {...config} />;
   else if (overlay === "obsidian")
     modal = <ObsidianSource {...config} sources={data.sources} />;
-  else if (overlay === "pick")
-    modal = data.connection && (
-      <Pick {...config} mcp={data.connection.kind === "mcp"} />
-    );
   else if (overlay === "disconnect")
     modal = (
       <Modal title="Disconnect Notion?" close={close}>
@@ -1329,7 +1368,7 @@ export function Sources({
             void action.run(async () => {
               await api("/notion/connection", "DELETE");
               refresh("Notion disconnected.");
-              close();
+              open(null);
             });
           }}
         >
@@ -1426,24 +1465,26 @@ export function Sources({
           role="group"
           aria-label="Import sources"
         >
-          {(["text", "pdf", "web", "obsidian"] as const).map((provider) => {
-            const { icon: Icon, name, color } = formats[provider];
-            return (
-              <button
-                className="panel"
-                key={provider}
-                onClick={() =>
-                  open(provider === "web" ? { web: "" } : provider)
-                }
-              >
-                <span className={"deck-icon " + color}>
-                  <Icon size={21} />
-                </span>
-                {provider === "text" ? "Paste text" : name}
-                <ChevronRight size={16} />
-              </button>
-            );
-          })}
+          {(["text", "pdf", "web", "obsidian", "notion"] as const).map(
+            (provider) => {
+              const { icon: Icon, name, color } = formats[provider];
+              return (
+                <button
+                  className="panel"
+                  key={provider}
+                  onClick={() =>
+                    open(provider === "web" ? { web: "" } : provider)
+                  }
+                >
+                  <span className={"deck-icon " + color}>
+                    <Icon size={21} />
+                  </span>
+                  {provider === "text" ? "Paste text" : name}
+                  <ChevronRight size={16} />
+                </button>
+              );
+            },
+          )}
         </div>
       )}
       {authorizing && (
@@ -1457,60 +1498,6 @@ export function Sources({
             <X />
           </button>
         </div>
-      )}
-      {!tab && (
-        <section className="panel connection">
-          <span className="deck-icon lilac">
-            <NotebookText size={22} />
-          </span>
-          <div className="grow">
-            <h3>Notion</h3>
-            <p>
-              {data.connection
-                ? "Connected · " + data.connection.workspace
-                : "Import pages and track changes to your notes."}
-            </p>
-            {data.connection && (
-              <a className="link" href="#/settings">
-                {user.sync_days === 1
-                  ? "Daily sync"
-                  : user.sync_days
-                    ? `Sync every ${user.sync_days} days`
-                    : "Manual sync"}{" "}
-                <ChevronRight size={15} />
-              </a>
-            )}
-          </div>
-          {data.connection ? (
-            <div className="actions">
-              {data.connection.kind !== "mcp" && (
-                <button
-                  className="plain compact"
-                  onClick={() => open("webhook")}
-                >
-                  Webhook
-                </button>
-              )}
-              <button className="primary" onClick={() => open("pick")}>
-                <Plus size={17} />
-                Choose pages
-              </button>
-              <button
-                className="plain icon"
-                aria-label="Disconnect Notion"
-                title="Disconnect Notion"
-                onClick={() => open("disconnect")}
-              >
-                <Unlink2 />
-              </button>
-            </div>
-          ) : (
-            <button className="primary" onClick={() => open("connect")}>
-              <Link2 size={18} />
-              Connect Notion
-            </button>
-          )}
-        </section>
       )}
       <div className="source-tabs">
         <a href="#/sources" aria-current={!tab ? "page" : undefined}>
@@ -1599,11 +1586,19 @@ export function Sources({
       ) : (
         <section className="panel empty">
           <span className="deck-icon mint">
-            <NotebookText />
+            <Files />
           </span>
           <h3>Your study notes</h3>
           <p>Add a source above. You decide which suggestions become cards.</p>
         </section>
+      )}
+      {data.connection && (overlay === "notion" || managingNotion) && (
+        <Pick
+          {...config}
+          connection={data.connection}
+          syncDays={user.sync_days}
+          manage={open}
+        />
       )}
       {modal}
     </>

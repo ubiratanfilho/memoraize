@@ -186,6 +186,10 @@ Only Notion supports scheduled sync.
 
 ## Connecting Notion
 
+Choose **Notion** in **Sources**. The first time, select **Continue to Notion**
+to authorize access. Once connected, **Notion** opens the page picker with
+your workspace, sync settings and disconnect control.
+
 The standard flow uses [hosted Notion MCP](https://developers.notion.com/guides/mcp/get-started-with-mcp),
 dynamic client registration, OAuth with PKCE and a single-use state.
 After you authorize the connection, the picker opens at the top level of
@@ -238,11 +242,12 @@ calls a model. A generation claim expires after five minutes
 if a request stops before releasing it. All new suggestions require approval.
 
 Optional [webhooks](https://developers.notion.com/reference/webhooks) are
-available for an owner-managed REST integration. Select the webhook option in
-Sources to generate a short-lived verification URL. Enter it in the Notion
-integration's webhook settings and subscribe to page events. Request the
-code in Memoraize within 15 minutes and copy it into Notion to verify the
-subscription. The endpoint checks the signature over the raw delivery body.
+available for an owner-managed REST integration. In **Sources**, open
+**Notion** and choose **Webhook** to generate a short-lived verification URL.
+Enter it in the Notion integration's webhook settings and subscribe to page
+events. Request the code in Memoraize within 15 minutes and copy it into
+Notion to verify the subscription. The endpoint checks the signature over
+the raw delivery body.
 A verified event marks a subscribed page for refresh. With sync enabled,
 the next daily check can process it before its usual cadence. With manual
 sync, use the page's sync button. An existing subscription may instead
