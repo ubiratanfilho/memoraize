@@ -2,7 +2,7 @@ import { useState } from "react";
 import { FileText, FolderOpen } from "lucide-react";
 import { api, count, useAction } from "../data";
 import { obsidianText, readNote } from "./reading";
-import type { NewProps, Source } from "./Sources";
+import type { ImportProps, Source } from "./source";
 import { DeckSelect, Modal, Spinner, Warning } from "../components/ui";
 
 type Note = { file: File; path: string; existing?: Source };
@@ -12,7 +12,7 @@ export function ObsidianSource({
   sources,
   refresh,
   close,
-}: NewProps & { sources: Source[] }) {
+}: ImportProps & { sources: Source[] }) {
   const [notes, setNotes] = useState<Note[]>([]);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Note[]>([]);

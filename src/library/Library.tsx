@@ -1,17 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
   ChevronRight,
   FolderPlus,
   Infinity as InfinityIcon,
   LibraryBig,
-  Pause,
   Pencil,
   Play,
   Plus,
-  RotateCcw,
   Search,
   SquareCheck,
   Trash2,
@@ -20,12 +15,9 @@ import {
   api,
   count,
   formatTime,
-  ratings,
   type Card,
-  type Color,
   type Deck,
   type Home,
-  type Rating,
   type Refresh,
   type Start,
   type User,
@@ -34,273 +26,19 @@ import {
   useResource,
 } from "../data";
 import {
-  colorLabels,
   DeckIcon,
-  DeckSelect,
-  DraftFields,
-  draftValues,
-  Evidence,
   FormButtons,
   Loading,
   Modal,
   Warning,
 } from "../components/ui";
 import { MathText } from "../components/MathText";
+import { Pagination } from "./Pagination";
+import { RatingLabel } from "./RatingLabel";
+import { CardHistory } from "./CardHistory";
 
 export type Editor =
   { type: "deck"; deck?: Deck } | { type: "card"; card?: Card; deck: number };
-export function DeckForm({
-  deck,
-  canDelete,
-  close,
-  refresh,
-  onDeleted,
-}: {
-  deck?: Deck;
-  canDelete: boolean;
-  close: () => void;
-  refresh: Refresh;
-  onDeleted: (deckId: number) => void;
-}) {
-  const [color, setColor] = useState<Color>(deck?.color || "mint");
-  const [deleting, setDeleting] = useState(false);
-  const { run, error, busy } = useAction();
-  return (
-    <Modal
-      title={deleting ? "Delete deck?" : deck ? "Edit deck" : "New deck"}
-      close={close}
-    >
-      <form
-        className="stack"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const title = new FormData(e.currentTarget).get("title");
-          void run(async () => {
-            if (deleting && deck) {
-              await api("/decks/" + deck.id + "?contents=true", "DELETE");
-              onDeleted(deck.id);
-            } else {
-              const result = await api<{ id: number }>(
-                deck ? "/decks/" + deck.id : "/decks",
-                deck ? "PUT" : "POST",
-                { title, color },
-              );
-              if (!deck) window.location.hash = "/library?deck=" + result.id;
-            }
-            refresh(
-              deleting
-                ? "Deck deleted."
-                : deck
-                  ? "Deck updated."
-                  : "Deck created.",
-            );
-            close();
-          });
-        }}
-      >
-        {deleting && deck ? (
-          <>
-            <p>
-              “{deck.title}” and {count(deck.total, "card", "cards")} will leave
-              your library. Memoraize will also remove the sources and
-              suggestions linked to this deck.
-            </p>
-            <p className="note">
-              Your review history and original materials will stay intact.
-            </p>
-          </>
-        ) : (
-          <>
-            <label>
-              Deck name
-              <input
-                defaultValue={deck?.title}
-                name="title"
-                maxLength={80}
-                required
-                placeholder="e.g. Statistics"
-              />
-            </label>
-            <fieldset>
-              <legend>Color and icon</legend>
-              <div className="colors">
-                {(Object.keys(colorLabels) as Color[]).map((c) => (
-                  <button
-                    key={c}
-                    aria-label={colorLabels[c]}
-                    type="button"
-                    aria-pressed={c === color}
-                    onClick={() => setColor(c)}
-                  >
-                    <DeckIcon color={c} />
-                    {c === color && <Check size={14} />}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            {deck && canDelete && (
-              <button
-                className="link red"
-                type="button"
-                onClick={() => setDeleting(true)}
-              >
-                <Trash2 size={17} />
-                Delete deck
-              </button>
-            )}
-            {deck && !canDelete && (
-              <p className="note">
-                Create another deck before deleting this one.
-              </p>
-            )}
-          </>
-        )}
-        <Warning message={error} />
-        <FormButtons
-          close={close}
-          danger={deleting}
-          label={
-            deleting ? "Delete deck and cards" : deck ? "Save" : "Create deck"
-          }
-          busy={busy}
-        />
-      </form>
-    </Modal>
-  );
-}
-
-export function CardForm({
-  editor,
-  decks,
-  close,
-  refresh,
-}: {
-  editor: Extract<Editor, { type: "card" }>;
-  decks: Deck[];
-  close: () => void;
-  refresh: Refresh;
-}) {
-  const { card } = editor;
-  const [deck, setDeck] = useState(editor.deck);
-  const [deleting, setDeleting] = useState(false);
-  const { run, error, busy } = useAction();
-  function change(status: "removed" | "active" | "paused") {
-    if (!card) return;
-    void run(async () => {
-      await api("/cards/" + card.id, "PATCH", {
-        version: card.version,
-        status,
-      });
-      refresh(
-        status === "removed"
-          ? "Card removed."
-          : status === "active"
-            ? "Card resumed."
-            : "Card paused.",
-      );
-      close();
-    });
-  }
-  return (
-    <Modal
-      title={deleting ? "Remove card?" : card ? "Edit card" : "New card"}
-      close={close}
-    >
-      {deleting && card ? (
-        <form
-          className="stack"
-          onSubmit={(e) => {
-            e.preventDefault();
-            change("removed");
-          }}
-        >
-          <p>
-            “<MathText text={card.question} />” will be removed from your
-            library and review queue. Your review history will stay intact.
-          </p>
-          <Warning message={error} />
-          <FormButtons close={close} label="Remove" danger busy={busy} />
-        </form>
-      ) : (
-        <form
-          className="stack"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const values = {
-              ...draftValues(e.currentTarget),
-              deck_id: deck,
-              version: card?.version,
-              reset: new FormData(e.currentTarget).has("reset"),
-            };
-            void run(async () => {
-              await api(
-                card ? "/cards/" + card.id : "/cards",
-                card ? "PUT" : "POST",
-                values,
-              );
-              refresh(card ? "Card updated." : "Card created.");
-              close();
-            });
-          }}
-        >
-          <DeckSelect decks={decks} value={deck} change={setDeck} />
-          <DraftFields draft={card} />
-          {card && (
-            <>
-              <Evidence
-                title={card.source_title}
-                url={card.source_url}
-                excerpt={card.excerpt}
-              />
-              {card.due_at && (
-                <label className="checkbox">
-                  <input type="checkbox" name="reset" />
-                  Reset intervals if the concept has changed
-                </label>
-              )}
-              <div className="between">
-                <button
-                  className="link"
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    change(card.status === "active" ? "paused" : "active")
-                  }
-                >
-                  {card.status === "active" ? (
-                    <>
-                      <Pause size={16} />
-                      Pause card
-                    </>
-                  ) : (
-                    <>
-                      <Play size={16} />
-                      Resume card
-                    </>
-                  )}
-                </button>
-                <button
-                  className="link red"
-                  type="button"
-                  onClick={() => setDeleting(true)}
-                >
-                  <Trash2 size={16} />
-                  Remove
-                </button>
-              </div>
-            </>
-          )}
-          <Warning message={error} />
-          <FormButtons
-            close={close}
-            label={card ? "Save changes" : "Create card"}
-            busy={busy}
-          />
-        </form>
-      )}
-    </Modal>
-  );
-}
 
 const recallGroups = [
   { key: "remembered", label: "Recalled", color: "mint" },
@@ -308,147 +46,6 @@ const recallGroups = [
   { key: "unseen", label: "Unseen", color: "gray" },
 ] as const;
 type Recall = (typeof recallGroups)[number]["key"];
-
-function RatingLabel({ rating }: { rating: Rating }) {
-  const Icon = rating === 1 ? RotateCcw : Check;
-  return (
-    <b className={"rating-label " + (rating === 1 ? "peach" : "mint")}>
-      <Icon size={15} />
-      {ratings[rating - 1].name}
-    </b>
-  );
-}
-
-function Pagination({
-  page,
-  setPage,
-  size,
-  total,
-  loading,
-}: {
-  page: number;
-  setPage: (page: number) => void;
-  size: number;
-  total: number;
-  loading: boolean;
-}) {
-  const first = page * size + 1;
-  const last = Math.min(total, (page + 1) * size);
-  return (
-    <div className="between pagination">
-      <small aria-live="polite">
-        {first === last ? first : first + "–" + last} of {total}
-      </small>
-      {total > size && (
-        <div className="actions">
-          <button
-            className="secondary icon"
-            aria-label="Previous page"
-            disabled={!page || loading}
-            onClick={() => setPage(page - 1)}
-          >
-            <ArrowLeft />
-          </button>
-          <button
-            className="secondary icon"
-            aria-label="Next page"
-            disabled={last >= total || loading}
-            onClick={() => setPage(page + 1)}
-          >
-            <ArrowRight />
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-type Review = {
-  id: number;
-  rating: Rating;
-  reviewed_at: string;
-  total: number;
-};
-
-function CardHistory({
-  card,
-  timezone,
-  close,
-  edit,
-}: {
-  card: Card;
-  timezone: string;
-  close: () => void;
-  edit: () => void;
-}) {
-  const [page, setPage] = useState(0);
-  const size = 8;
-  const { data, error, refresh, loading } = useResource<Review[]>(
-    "/cards/" + card.id + "/reviews?offset=" + page * size,
-  );
-  const total = data?.[0]?.total ?? 0;
-  return (
-    <Modal title="Rating history" close={close}>
-      <strong>
-        <MathText text={card.question} />
-      </strong>
-      <Warning message={error} retry={refresh} />
-      {!data && !error && <Loading />}
-      {data &&
-        (total ? (
-          <div className="card-history">
-            <small>{count(total, "rating", "ratings")}</small>
-            {!card.last_rating && (
-              <p className="note">
-                These ratings are from before the intervals were reset.
-              </p>
-            )}
-            <ol>
-              {data.map((review) => (
-                <li key={review.id} className="between">
-                  <time dateTime={review.reviewed_at}>
-                    {new Date(review.reviewed_at).toLocaleString("en-US", {
-                      timeZone: timezone,
-                      dateStyle: "short",
-                      timeStyle: "short",
-                    })}
-                  </time>
-                  <RatingLabel rating={review.rating} />
-                </li>
-              ))}
-            </ol>
-            {total > size && (
-              <Pagination
-                page={page}
-                setPage={setPage}
-                size={size}
-                total={total}
-                loading={loading}
-              />
-            )}
-          </div>
-        ) : (
-          <p>No ratings yet.</p>
-        ))}
-      {card.status === "paused" ? (
-        <p>Card paused.</p>
-      ) : (
-        card.due_at && (
-          <p>Next review scheduled for {formatTime(card.due_at, timezone)}.</p>
-        )
-      )}
-      <div className="actions right">
-        <button className="plain compact" onClick={close}>
-          Back to list
-        </button>
-        <button className="secondary compact" onClick={edit}>
-          <Pencil size={16} />
-          Edit card
-        </button>
-      </div>
-    </Modal>
-  );
-}
 
 export function Library({
   home,

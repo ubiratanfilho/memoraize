@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api, ApiError, useAction } from "../data";
-import type { NewProps, Source } from "./Sources";
+import type { ImportProps, Source } from "./source";
 import { DeckSelect, FormButtons, Modal, Warning } from "../components/ui";
 
 type Article = { title: string; text: string; url: string };
@@ -11,7 +11,7 @@ export function WebSource({
   initialUrl,
   close,
   refresh,
-}: NewProps & { sources: Source[]; initialUrl: string }) {
+}: ImportProps & { sources: Source[]; initialUrl: string }) {
   const [link, setLink] = useState(initialUrl);
   const [article, setArticle] = useState<Article>();
   const [existing, setExisting] = useState<Source>();

@@ -4,7 +4,7 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { api, ApiError, count, useAction } from "../data";
 import { readPages, selectedPages, type PdfPage } from "./reading";
-import type { NewProps } from "./Sources";
+import type { ImportProps } from "./source";
 import {
   DeckSelect,
   FormButtons,
@@ -13,7 +13,7 @@ import {
   Warning,
 } from "../components/ui";
 
-export function PdfSource({ decks, refresh, close }: NewProps) {
+export function PdfSource({ decks, refresh, close }: ImportProps) {
   const [file, setFile] = useState<File>();
   const [pdf, setPdf] = useState<PDFDocumentProxy>();
   const [failure, setFailure] = useState("");
