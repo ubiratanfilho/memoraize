@@ -11,8 +11,12 @@ Title = Annotated[
 Question = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1200)
 ]
+MAX_ANSWER_LENGTH = 6000
 Answer = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=6000)
+    str,
+    StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=MAX_ANSWER_LENGTH
+    ),
 ]
 Email = Annotated[
     str,
@@ -110,8 +114,19 @@ class Queue(Payload):
 
 
 class Check(Payload):
-    answer: str = Field(default="", max_length=6000)
+    answer: str = Field(default="", max_length=MAX_ANSWER_LENGTH)
     evaluate: bool = False
+
+
+class ChatTurn(Payload):
+    question: Question
+    reply: Answer
+
+
+class ReviewChat(Payload):
+    token: str = Field(min_length=1, max_length=200_000)
+    history: list[ChatTurn] = Field(max_length=8)
+    question: Question
 
 
 class RatingRequest(Payload):

@@ -2262,7 +2262,7 @@ progress::-moz-progress-bar {
   padding-left: 0;
 }
 .answer .criteria li,
-.verdict strong {
+.verdict > .between > strong {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -2331,7 +2331,7 @@ progress::-moz-progress-bar {
   --symbol: var(--accent);
   --mark: #72a7e4;
 }
-.verdict p {
+.verdict > p {
   margin-top: 10px;
   color: inherit;
   font-size: 15px;
@@ -2341,6 +2341,133 @@ progress::-moz-progress-bar {
   color: inherit;
   font-size: 12.5px;
   font-weight: 500;
+}
+.verdict-follow-up {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+.review-chat {
+  flex: 0 0 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 12px;
+}
+.chat-log {
+  max-height: min(42svh, 400px);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
+  overflow-anchor: none;
+}
+.chat-log:empty {
+  display: none;
+}
+.chat-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.chat-turn + .chat-turn {
+  margin-top: 16px;
+}
+.chat-question {
+  align-self: flex-end;
+  max-width: 90%;
+  padding: 9px 13px;
+  border-radius: 14px 14px 3px;
+  background: var(--accent-soft);
+}
+.chat-waiting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+.chat-waiting::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 0.85s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.3;
+  }
+}
+.chat-reply {
+  min-height: 24px;
+}
+.chat-reply .card-math {
+  /* Keep the last fraction inside the log's scrollable area as text arrives. */
+  margin-block: 0;
+}
+.chat-reply > * {
+  margin: 0;
+}
+.chat-reply > * + * {
+  margin-top: 0.7em;
+}
+.chat-reply p {
+  color: inherit;
+  line-height: inherit;
+}
+.chat-reply :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 1.08em;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+.chat-reply :is(ol, ul) {
+  padding-left: 1.5em;
+}
+.chat-reply li + li {
+  margin-top: 0.3em;
+}
+.chat-reply blockquote {
+  border-left: 3px solid var(--track);
+  padding-left: 12px;
+}
+.chat-reply code {
+  font: 0.9em/1.55 var(--mono);
+  background: var(--soft);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+.chat-reply pre,
+.chat-reply table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.chat-reply pre {
+  background: var(--soft);
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+.chat-reply pre code {
+  padding: 0;
+}
+.chat-reply :is(th, td) {
+  border: 1px solid var(--line);
+  padding: 5px 9px;
+}
+.review-chat textarea {
+  min-height: 0;
+  padding: 10px 12px;
+  scroll-margin-block: 16px;
 }
 .answer .evidence {
   background: transparent;
@@ -3160,6 +3287,10 @@ progress::-moz-progress-bar {
   }
   .answer-actions button.secondary {
     flex: 1.05;
+  }
+  .verdict-follow-up > button {
+    width: 100%;
+    min-height: 44px;
   }
   .rate-block {
     margin-top: 4px;

@@ -2,15 +2,17 @@ from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
+from cryptography.fernet import InvalidToken
 from fastapi import APIRouter, HTTPException
 from fsrs import Card, Rating, Scheduler
 from psycopg.types.json import Jsonb
 
-from backend.auth import User
+from backend import ai
+from backend.auth import User, decrypt, encrypt
 from backend.charts import prepare_review
 from backend.connectors import display_excerpt
 from backend.db import utc_now
-from backend.models import Check, Queue, RatingRequest, ReviewLimit, Undo
+from backend.models import Check, Queue, RatingRequest, ReviewChat, ReviewLimit, Undo
 
 router = APIRouter(prefix="/api")
 ELIGIBLE = """c.status='active' AND NOT EXISTS(
@@ -196,6 +198,7 @@ def active_attempt(user: User, token: UUID):
     if not row:
         raise HTTPException(409, "stale_card")
     prepare_review(user.db, row)
+    row["excerpt"] = display_excerpt(row["source_ref"], row["excerpt"])
     return row
 
 
@@ -203,12 +206,21 @@ def active_attempt(user: User, token: UUID):
 def check(attempt: UUID, body: Check, user: User):
     row = active_attempt(user, attempt)
     verdict = None
-    if body.evaluate and body.answer.strip():
-        from backend.ai import grade
-
-        verdict = grade(user, row, body.answer.strip())
+    chat_token = None
+    answer = body.answer.strip()
+    if body.evaluate and answer:
+        verdict = ai.grade(user, row, answer)
         if verdict.verdict == "uncertain" and not row["revealed_at"]:
             return {"clarify": True, "verdict": verdict}
+        if verdict.verdict in ("incorrect", "partial"):
+            # Bind the original answer and feedback to this attempt without storing them.
+            chat_token = encrypt(
+                {
+                    "review_attempt": str(attempt),
+                    "answer": answer,
+                    "grade": verdict.model_dump(),
+                }
+            )
     with user.db.transaction():
         user.lock()
         row = active_attempt(user, attempt)
@@ -222,15 +234,30 @@ def check(attempt: UUID, body: Check, user: User):
         "answer": row["answer"],
         "visual": row["visual"],
         "criteria": row["criteria"],
-        "excerpt": display_excerpt(row["source_ref"], row["excerpt"]),
+        "excerpt": row["excerpt"],
         "source_url": row["source_url"],
         "source_title": row["source_title"],
         "verdict": verdict,
+        "chat_token": chat_token,
         "intervals": {
             rating: max(1, int((state.due - now).total_seconds()))
             for rating, state in previews.items()
         },
     }
+
+
+@router.post("/review/{attempt}/chat")
+def chat(attempt: UUID, body: ReviewChat, user: User):
+    row = active_attempt(user, attempt)
+    if not row["revealed_at"]:
+        raise HTTPException(409, "reveal_first")
+    try:
+        graded = decrypt(body.token)
+    except InvalidToken as exc:
+        raise HTTPException(422, "invalid_fields") from exc
+    if graded.get("review_attempt") != str(attempt):
+        raise HTTPException(409, "stale_card")
+    return ai.answer_follow_up(user, row, graded, body)
 
 
 @router.post("/review/rate")

@@ -103,6 +103,7 @@ export type Result = {
   source_title: string | null;
   source_url: string | null;
   verdict: Feedback | null;
+  chat_token: string | null;
   intervals: Record<Rating, number>;
 };
 export const ratings = [
@@ -212,12 +213,13 @@ export class ApiError extends Error {
     super(messages[code] || "Couldn’t complete the action. Try again.");
   }
 }
-export async function api<T>(
+async function request(
   path: string,
-  method = "GET",
-  body?: unknown,
-  signal?: AbortSignal,
-): Promise<T> {
+  method: string,
+  body: unknown,
+  signal: AbortSignal | undefined,
+  expected: string,
+): Promise<Response> {
   let res: Response;
   const audio = body instanceof Blob;
   try {
@@ -245,17 +247,64 @@ export async function api<T>(
   const build = import.meta.env.VERCEL_DEPLOYMENT_ID;
   const outdated = deployment && build && deployment !== build;
   if (outdated) window.dispatchEvent(new Event("memoraize:update"));
-  if (!res.headers.get("content-type")?.includes("application/json"))
+  const contentType = res.headers.get("content-type")?.split(";")[0];
+  if (contentType !== (res.ok ? expected : "application/json"))
     throw new ApiError(outdated ? "update_available" : "unavailable");
-  const data = await res.json();
   if (!res.ok) {
+    const data = await res.json();
     if (data.detail === "login_required")
       window.dispatchEvent(new Event("expired"));
     throw new ApiError(
       outdated && !messages[data.detail] ? "update_available" : data.detail,
     );
   }
-  return data;
+  return res;
+}
+
+export async function api<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  const res = await request(path, method, body, signal, "application/json");
+  return res.json();
+}
+
+export async function streamReply(
+  path: string,
+  body: unknown,
+  signal: AbortSignal,
+  onProgress: (text: string) => void,
+): Promise<string> {
+  const res = await request(path, "POST", body, signal, "application/x-ndjson");
+  if (!res.body) throw new ApiError("provider_incomplete");
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let pending = "";
+  let reply = "";
+  try {
+    // A network chunk can split a character or contain several complete events.
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) throw new ApiError("provider_incomplete");
+      const lines = (pending + value).split("\n");
+      pending = lines.pop()!;
+      for (const line of lines) {
+        const event = JSON.parse(line);
+        if (event.detail) throw new ApiError(event.detail);
+        if (event.done === true && reply.trim()) return reply;
+        if (typeof event.delta !== "string")
+          throw new ApiError("provider_incomplete");
+        reply += event.delta;
+      }
+      if (lines.length) onProgress(reply);
+    }
+  } catch (error) {
+    if (signal.aborted || error instanceof ApiError) throw error;
+    throw new ApiError("provider_incomplete");
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 export function useResource<T>(path: string | null, revision = 0) {
