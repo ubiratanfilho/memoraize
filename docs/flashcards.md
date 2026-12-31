@@ -36,7 +36,10 @@ chooses the rating independently.
 
 **Review chat.** For an incorrect or partial grade, the learner can ask a
 follow-up in the same review. Each reply uses the [current attempt](architecture.md#evaluating-answers)
-and recent conversation in the learner's study language.
+and recent conversation in the learner's study language. GPT-6.1 Terra
+uses high reasoning effort and [streams](https://developers.openai.com/api/docs/guides/streaming-responses)
+Markdown with LaTeX formulas. The browser adds a reply to the next request
+only after the server confirms completion.
 
 **Dictation.** [File transcription](https://developers.openai.com/api/docs/guides/speech-to-text)
 returns editable text. Submitting the recording does not trigger grading.
@@ -183,12 +186,12 @@ changes the review history.
 
 Pass the relevant schema in [`text.format`](https://developers.openai.com/api/docs/guides/structured-outputs)
 with strict validation.
-Drafting, grading and follow-up questions use separate requests. Validate
+Drafting and grading use separate requests. Validate
 the final result before using it. Treat a refusal or an interrupted turn as
 an unfinished task. A valid JSON shape alone cannot establish factual accuracy.
 
-The authoritative schemas are `Batch.model_json_schema()`,
-`Evaluation.model_json_schema()` and `ChatReply.model_json_schema()`
+The authoritative schemas are `Batch.model_json_schema()` and
+`Evaluation.model_json_schema()`
 in [the AI module](../backend/ai.py).
 The [chart validators](../backend/charts.py) additionally enforce ordering,
 valid ranges and an unambiguous answer for each exercise.

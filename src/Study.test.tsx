@@ -258,6 +258,15 @@ test("dictation fills an editable draft and only an explicit rating saves a revi
   }
 });
 
+function chatResponse(...events: object[]) {
+  return new Response(
+    events.map((event) => JSON.stringify(event) + "\n").join(""),
+    {
+      headers: { "Content-Type": "application/x-ndjson" },
+    },
+  );
+}
+
 async function renderMissedCard(verdict: "incorrect" | "partial") {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("scrollTo", vi.fn());
@@ -272,7 +281,7 @@ async function renderMissedCard(verdict: "incorrect" | "partial") {
     vi.unstubAllGlobals();
   });
   const requests: [string, unknown][] = [];
-  const chat = vi.fn<() => Promise<Response>>();
+  const chat = vi.fn<(signal: AbortSignal) => Promise<Response>>();
   function delayReply() {
     let finish!: (response: Response) => void;
     chat.mockReturnValueOnce(
@@ -303,7 +312,7 @@ async function renderMissedCard(verdict: "incorrect" | "partial") {
         intervals: { 1: 60, 2: 330, 3: 600, 4: 691200 },
       });
     }
-    if (path.endsWith("/chat")) return chat();
+    if (path.endsWith("/chat")) return chat(options.signal!);
     if (path === "/api/review/rate") return Response.json({ review_id: 1 });
     throw new Error("Unexpected request to " + path);
   });
@@ -332,8 +341,8 @@ test("chat follows the current grade and typing never rates the card", async () 
   expect(document.activeElement).toBe(input);
   expect(host.querySelector<HTMLButtonElement>(send)!.disabled).toBe(true);
   const question = "Why divide by 100?";
-  const reply = "Recall is \\(80/100\\).";
-  chat.mockResolvedValueOnce(Response.json({ reply }));
+  const reply = "**Recall** is \\(80/100\\).";
+  chat.mockResolvedValueOnce(chatResponse({ delta: reply }, { done: true }));
   await type(question);
   await act(async () => {
     for (const key of ["1", "Enter"]) {
@@ -343,6 +352,8 @@ test("chat follows the current grade and typing never rates the card", async () 
   expect(requests.slice(2)).toEqual([
     ["/api/review/attempt-1/chat", { token: "grade-1", question, history: [] }],
   ]);
+  await act(() => vi.dynamicImportSettled());
+  expect(host.querySelector(".chat-log strong")?.textContent).toBe("Recall");
   expect(host.querySelector(".chat-log .katex")).not.toBeNull();
   expect(input.value).toBe("");
   await act(async () => {
@@ -355,7 +366,9 @@ test("chat follows the current grade and typing never rates the card", async () 
   await click(".verdict [aria-expanded]");
   expect(host.querySelector(".chat-log")!.textContent).toContain(question);
   await type("And 200?");
-  chat.mockResolvedValueOnce(Response.json({ reply: "That gives precision." }));
+  chat.mockResolvedValueOnce(
+    chatResponse({ delta: "That gives precision." }, { done: true }),
+  );
   await click(send);
   expect(requests.at(-1)).toEqual([
     "/api/review/attempt-1/chat",
@@ -390,14 +403,17 @@ test("a failed follow-up keeps the draft and needs an explicit retry", async () 
   expect(send.disabled).toBe(true);
   expect(chat).toHaveBeenCalledTimes(1);
   await act(async () =>
-    finish(Response.json({ detail: "provider_timeout" }, { status: 504 })),
+    finish(chatResponse({ delta: "Partial" }, { detail: "provider_timeout" })),
   );
   expect(host.querySelector('[role="alert"]')!.textContent).toContain(
     "didn’t retry",
   );
   expect(host.querySelector("textarea")!.value).toBe("What did I miss?");
   expect(requests).toHaveLength(3);
-  chat.mockResolvedValueOnce(Response.json({ reply: "The denominator." }));
+  expect(host.querySelector(".chat-log")!.textContent).toBe("");
+  chat.mockResolvedValueOnce(
+    chatResponse({ delta: "The denominator." }, { done: true }),
+  );
   await act(async () => send.click());
   expect(requests[3]).toEqual(requests[2]);
   expect(host.querySelector('[role="alert"]')).toBeNull();
@@ -427,12 +443,14 @@ test("a stale chat offers to reload the queue without saving a rating", async ()
   expect(requests.map(([path]) => path)).not.toContain("/api/review/rate");
 });
 
-test("a late chat error after skipping cannot invalidate the next card", async () => {
-  const { host, click, type, delayReply } = await renderMissedCard("incorrect");
+test("skipping aborts a pending reply and late errors cannot invalidate the next card", async () => {
+  const { host, click, type, delayReply, chat } =
+    await renderMissedCard("incorrect");
   const finish = delayReply();
   await type("Why?");
   await click('[aria-label="Send question"]');
   await click(".study-footer button");
+  expect(chat.mock.calls[0][0].aborted).toBe(true);
   await act(async () =>
     finish(Response.json({ detail: "stale_card" }, { status: 409 })),
   );
@@ -451,7 +469,7 @@ test("only the last eight exchanges go to AI while earlier replies stay readable
     reply: "Reply " + i,
   }));
   for (const { question, reply } of turns) {
-    chat.mockResolvedValueOnce(Response.json({ reply }));
+    chat.mockResolvedValueOnce(chatResponse({ delta: reply }, { done: true }));
     await type(question);
     await click('[aria-label="Send question"]');
   }
@@ -461,4 +479,72 @@ test("only the last eight exchanges go to AI while earlier replies stay readable
     history: turns.slice(1, 9),
   });
   expect(host.querySelector(".chat-log")!.textContent).toContain("Reply 0");
+});
+
+test("progress is visible before completion and respects scrolling back", async () => {
+  const { chat, click, host, type } = await renderMissedCard("incorrect");
+  let controller!: ReadableStreamDefaultController<Uint8Array>;
+  const stream = new ReadableStream<Uint8Array>({
+    start(c) {
+      controller = c;
+    },
+  });
+  chat.mockResolvedValueOnce(
+    new Response(stream, {
+      headers: { "Content-Type": "application/x-ndjson" },
+    }),
+  );
+  const send = host.querySelector<HTMLButtonElement>(
+    '[aria-label="Send question"]',
+  )!;
+  await type("Como assim?");
+  await click('[aria-label="Send question"]');
+  const log = host.querySelector<HTMLElement>(".chat-log")!;
+  expect(log.querySelector(".spin")).toBeNull();
+  expect(log.textContent).toContain("AI is replying");
+  Object.defineProperties(log, {
+    scrollHeight: { value: 500 },
+    clientHeight: { value: 200 },
+  });
+  const bytes = new TextEncoder().encode(
+    '{"delta":"**Precisão"}\n{"delta":"** é"}\n',
+  );
+  const split = bytes.indexOf(0xc3) + 1;
+  await act(async () => controller.enqueue(bytes.slice(0, split)));
+  expect(log.textContent).toContain("AI is replying");
+  await act(async () => controller.enqueue(bytes.slice(split)));
+  await act(() => vi.dynamicImportSettled());
+  expect(log.querySelector("strong")?.textContent).toBe("Precisão");
+  expect(log.textContent).toContain("Precisão é");
+  expect(log.scrollTop).toBeGreaterThan(0);
+  expect(send.disabled).toBe(true);
+  log.scrollTop = 60;
+  log.dispatchEvent(new Event("scroll"));
+  await act(async () =>
+    controller.enqueue(new TextEncoder().encode('{"delta":" 40%."}\n')),
+  );
+  expect(log.textContent).toContain("Precisão é 40%.");
+  expect(log.scrollTop).toBe(60);
+  await act(async () => {
+    controller.enqueue(new TextEncoder().encode('{"done":true}\n'));
+    controller.close();
+  });
+  expect(log.scrollTop).toBe(60);
+  expect(log.getAttribute("aria-busy")).toBe("false");
+  expect(host.querySelector("textarea")!.readOnly).toBe(false);
+});
+
+test("a disconnected stream keeps the question and excludes the partial text from history", async () => {
+  const { chat, click, host, type, requests } =
+    await renderMissedCard("partial");
+  chat.mockResolvedValueOnce(chatResponse({ delta: "Incomplete" }));
+  await type("Why?");
+  await click('[aria-label="Send question"]');
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain(
+    "incomplete",
+  );
+  expect(host.querySelector("textarea")!.value).toBe("Why?");
+  chat.mockResolvedValueOnce(chatResponse({ delta: "Final" }, { done: true }));
+  await click('[aria-label="Send question"]');
+  expect(requests[3]).toEqual(requests[2]);
 });

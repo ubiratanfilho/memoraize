@@ -156,6 +156,10 @@ that binds the learner's answer and feedback to the attempt. Each follow-up
 checks that the attempt still belongs to the learner and the revealed card
 is current. The server reconstructs the same question, reference, criteria,
 chart and source excerpt. The browser sends up to eight recent exchanges.
+The server forwards answer text as newline-delimited JSON. Only a completed,
+nonempty reply of up to 6,000 characters joins the history. If the stream
+breaks, the learner can edit and resend the question. The browser renders
+Markdown and KaTeX with raw HTML, links and remote images disabled.
 Editing the answer, disputing the grade or leaving the card clears the chat.
 The review log excludes the learner's answer and the conversation.
 

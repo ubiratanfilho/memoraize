@@ -1,14 +1,23 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   ChevronUp,
   MessageCircleQuestionMark,
   SendHorizontal,
 } from "lucide-react";
-import { api, ApiError, useAction } from "./data";
+import { ApiError, streamReply, useAction } from "./data";
 import { MathText } from "./MathText";
-import { Spinner, Warning } from "./ui";
+import { Warning } from "./ui";
 
 type Turn = { question: string; reply: string };
+const ChatReply = lazy(() => import("./ChatReply"));
+const waiting = <div className="chat-waiting note">AI is replying…</div>;
 
 export function ReviewChat({
   attempt,
@@ -24,34 +33,45 @@ export function ReviewChat({
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
+  const [partial, setPartial] = useState("");
   const { busy, error, run } = useAction();
   const toggle = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
+  const request = useRef<AbortController | null>(null);
   const question = draft.trim();
   const canSend = !!question && !busy && !disabled;
-  const messages = busy ? [...turns, { question, reply: null }] : turns;
+  const messages = busy ? [...turns, { question, reply: partial }] : turns;
+
+  useEffect(() => () => request.current?.abort(), []);
 
   useLayoutEffect(() => {
     if (!open) return;
-    const list = log.current!;
-    const latest = list.lastElementChild;
-    // Keep the start of a long reply readable and the focused input on screen.
-    if (latest) list.scrollTop = list.scrollHeight - latest.clientHeight;
+    follow.current = true;
     if (input.current === document.activeElement) {
       input.current!.scrollIntoView({ block: "nearest" });
     }
-  }, [open, busy, turns]);
+  }, [open]);
+
+  useLayoutEffect(() => {
+    const list = log.current;
+    if (list && follow.current) list.scrollTop = list.scrollHeight;
+  }, [open, busy, partial, turns]);
 
   function send() {
     if (!canSend) return;
     input.current!.focus();
     void run(async () => {
+      follow.current = true;
+      const controller = new AbortController();
+      request.current = controller;
       try {
-        const { reply } = await api<{ reply: string }>(
+        const reply = await streamReply(
           "/review/" + attempt + "/chat",
-          "POST",
           { token, history: turns.slice(-8), question },
+          controller.signal,
+          setPartial,
         );
         setTurns([...turns, { question, reply }]);
         setDraft("");
@@ -59,11 +79,14 @@ export function ReviewChat({
         if (
           e instanceof ApiError &&
           e.code === "stale_card" &&
-          toggle.current
+          !controller.signal.aborted
         ) {
           onStale();
         }
         throw e;
+      } finally {
+        setPartial("");
+        request.current = null;
       }
     });
   }
@@ -107,6 +130,12 @@ export function ReviewChat({
             className="chat-log"
             role="log"
             aria-label="Conversation"
+            aria-busy={busy}
+            onScroll={({ currentTarget: list }) => {
+              // Let the learner scroll back without being pulled down by each delta.
+              follow.current =
+                list.scrollHeight - list.clientHeight - list.scrollTop < 8;
+            }}
           >
             {messages.map((turn, index) => (
               <div className="chat-turn" key={index}>
@@ -117,14 +146,15 @@ export function ReviewChat({
                 >
                   <MathText text={turn.question} />
                 </div>
-                {turn.reply === null ? (
-                  <div className="inline note">
-                    <Spinner /> AI is replying…
-                  </div>
+                {turn.reply ? (
+                  <Suspense fallback={waiting}>
+                    <ChatReply
+                      text={turn.reply}
+                      streaming={index === turns.length}
+                    />
+                  </Suspense>
                 ) : (
-                  <div role="group" aria-label="AI" className="prose">
-                    <MathText text={turn.reply} />
-                  </div>
+                  waiting
                 )}
               </div>
             ))}
@@ -163,7 +193,8 @@ export function ReviewChat({
           </div>
           <small>
             Each message sends the card, your answer, feedback and recent chat
-            to OpenAI. API charges apply.
+            to GPT-6.1 Terra with high reasoning effort. OpenAI API charges
+            apply.
           </small>
         </form>
       )}

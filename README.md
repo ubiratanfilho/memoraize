@@ -37,7 +37,8 @@ means 1 minute. Only your rating changes the schedule.
 
 If you answered “40%” and used **Grade with AI**, choose **Ask AI** to ask
 “Why divide by 100?” The chat already has the card, your answer and the
-feedback. You can follow up until you leave the card or edit your answer.
+feedback. Replies stream into the review with formatted text and equations.
+You can follow up until you leave the card or edit your answer.
 
 </details>
 

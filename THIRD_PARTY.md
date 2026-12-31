@@ -9,6 +9,9 @@ External components retain their respective licenses.
 | --- | --- | --- |
 | React, React DOM and Scheduler | MIT | `third-party-licenses.txt` |
 | KaTeX typesetting code | MIT | `third-party-licenses.txt` |
+| markdown-it, linkify-it, mdurl, punycode.js and uc.micro | MIT | `third-party-licenses.txt` |
+| entities | BSD-2-Clause | `third-party-licenses.txt` |
+| Remend | Apache-2.0 | `third-party-licenses.txt` |
 | Lucide icons, including the waveform used for the application icon | ISC, with MIT for icons derived from Feather | `third-party-licenses.txt` |
 | Geist, Geist Mono and KaTeX fonts | SIL Open Font License 1.1 | [Font notices](public/font-licenses.txt) |
 
