@@ -10,7 +10,9 @@ from test_sources import confirmation, create_source, inbox, resolve
 from api.index import app
 from backend import ai
 from backend.auth import encrypt
-from backend.connectors import notion
+from backend.connectors import Page
+from backend.connectors.notion import pages, webhooks
+from backend.connectors.notion.client import Notion
 from backend.db import transaction
 
 
@@ -71,7 +73,7 @@ def test_mcp_picker_fetch_and_read_scope(logged, monkeypatch):
             args = msg["params"]["arguments"]
             methods.append(op)
             if op == "notion-search":
-                assert args["page_url"] == notion.link(parent)
+                assert args["page_url"] == pages.link(parent)
                 assert "sort" not in args
                 value = {
                     "results": [
@@ -139,7 +141,7 @@ def test_mcp_saved_view_is_scoped_paginated_and_read_only(logged, monkeypatch):
             "next_cursor": None if cursor else "second-batch",
         }
 
-    monkeypatch.setattr(notion.Notion, "tool", tool)
+    monkeypatch.setattr(Notion, "tool", tool)
     path = "/api/notion/search"
     response = logged.post(path, json={"query": link}).json()
     assert response["pages"] == [
@@ -147,7 +149,7 @@ def test_mcp_saved_view_is_scoped_paginated_and_read_only(logged, monkeypatch):
             "id": str(first),
             "title": "Median",
             "kind": "page",
-            "url": notion.link(str(first)),
+            "url": pages.link(str(first)),
         }
     ]
     more = logged.post(
@@ -162,7 +164,7 @@ def test_mcp_saved_view_is_scoped_paginated_and_read_only(logged, monkeypatch):
     assert logged.post(path, json={"query": "  "}).status_code == 422
     assert calls == [None, "second-batch"]
     assert logged.get("/api/sources").json()["sources"] == []
-    monkeypatch.setattr(notion.Notion, "tool", lambda *args: {"text": "Notice"})
+    monkeypatch.setattr(Notion, "tool", lambda *args: {"text": "Notice"})
     notice = logged.post(path, json={"query": link})
     assert notice.status_code == 502 and notice.json()["detail"] == "notion_view"
 
@@ -176,7 +178,7 @@ def test_mcp_title_search_uses_the_default_plan_options(logged, monkeypatch):
         assert args == {"query": "Mean", "page_size": 40, "max_highlight_length": 0}
         return {"results": [{"id": uid, "title": "Mean", "type": "page"}]}
 
-    monkeypatch.setattr(notion.Notion, "tool", tool)
+    monkeypatch.setattr(Notion, "tool", tool)
     response = logged.post("/api/notion/search", json={"query": " Mean "})
     assert response.json()["pages"][0]["id"] == uid
     assert response.json()["next_cursor"] is None
@@ -195,7 +197,7 @@ def test_mcp_sidebar_lists_metadata_and_opens_database_views(logged, monkeypatch
                     "results": [
                         {
                             "type": "database",
-                            "url": notion.link(str(database)),
+                            "url": pages.link(str(database)),
                             "title": "Lessons",
                         }
                     ]
@@ -204,7 +206,7 @@ def test_mcp_sidebar_lists_metadata_and_opens_database_views(logged, monkeypatch
                 "results": [
                     {
                         "type": "page",
-                        "url": notion.link(str(page)),
+                        "url": pages.link(str(page)),
                         "title": "Median",
                         "icon": "📚",
                     }
@@ -222,7 +224,7 @@ def test_mcp_sidebar_lists_metadata_and_opens_database_views(logged, monkeypatch
 </database>""",
         }
 
-    monkeypatch.setattr(notion.Notion, "tool", tool)
+    monkeypatch.setattr(Notion, "tool", tool)
     first = logged.get("/api/notion/browse").json()
     assert first["next_cursor"] == "next-bookmark"
     assert first["pages"][0]["title"] == "Median"
@@ -241,13 +243,13 @@ def test_mcp_sidebar_lists_metadata_and_opens_database_views(logged, monkeypatch
             "id": str(view),
             "title": "Math & stats",
             "kind": "view",
-            "url": f"{notion.link(str(database))}?v={view.hex}",
+            "url": f"{pages.link(str(database))}?v={view.hex}",
         },
         {
             "id": str(legacy_view),
             "title": "Old & saved",
             "kind": "view",
-            "url": f"{notion.link(str(database))}?v={legacy_view.hex}",
+            "url": f"{pages.link(str(database))}?v={legacy_view.hex}",
         },
     ]
     assert calls == [
@@ -271,32 +273,32 @@ def test_mcp_children_are_lazy_and_only_return_child_metadata(logged, monkeypatc
         uid = args["id"]
         calls.append(uid)
         if uid == root:
-            return {"text": f"""<page url="{notion.link(root)}" icon="🧮">
+            return {"text": f"""<page url="{pages.link(root)}" icon="🧮">
 <content>
 Synthetic page body
 <columns>
     <column>
-        <page url="{notion.link(child)}">
+        <page url="{pages.link(child)}">
             Mean &amp; median
         </page>
-        <database url="{notion.link(database)}" inline="false" icon="🧪">
+        <database url="{pages.link(database)}" inline="false" icon="🧪">
             Examples
         </database>
     </column>
 </columns>
-<mention-page url="{notion.link(unrelated)}">Other</mention-page>
+<mention-page url="{pages.link(unrelated)}">Other</mention-page>
 ```markdown
-<page url="{notion.link(unrelated)}">Literal example</page>
+<page url="{pages.link(unrelated)}">Literal example</page>
 ```
 </content>
 </page>"""}
         assert uid == child
         return {
             "icon": "📐",
-            "text": f'<content>\n<page url="{notion.link(grandchild)}">Quantiles</page>\n</content>',
+            "text": f'<content>\n<page url="{pages.link(grandchild)}">Quantiles</page>\n</content>',
         }
 
-    monkeypatch.setattr(notion.Notion, "tool", tool)
+    monkeypatch.setattr(Notion, "tool", tool)
     first = logged.get(f"/api/notion/children/{root}").json()
     assert calls == [root]
     assert first == {
@@ -305,13 +307,13 @@ Synthetic page body
                 "id": child,
                 "kind": "page",
                 "title": "Mean & median",
-                "url": notion.link(child),
+                "url": pages.link(child),
             },
             {
                 "id": database,
                 "kind": "database",
                 "title": "Examples",
-                "url": notion.link(database),
+                "url": pages.link(database),
                 "emoji": "🧪",
             },
         ],
@@ -331,7 +333,7 @@ def test_branch_import_repairs_index_and_generates_from_each_note(logged, monkey
     bodies = {
         index: "An old import mistook the index for study material.",
         note: f"""The median is the middle sorted value.
-<page url="{notion.link(nested)}">
+<page url="{pages.link(nested)}">
     Interquartile range
 </page>""",
         nested: "The interquartile range is Q3 minus Q1.",
@@ -347,10 +349,10 @@ def test_branch_import_repairs_index_and_generates_from_each_note(logged, monkey
             "text": "<content>\n" + bodies[uid] + "\n</content>",
         }
 
-    monkeypatch.setattr(notion.Notion, "tool", read_tool)
+    monkeypatch.setattr(Notion, "tool", read_tool)
     old_id = add_notion(logged, index)
     bodies[index] = f"""# Index
-<page url="{notion.link(note)}">
+<page url="{pages.link(note)}">
     Median
 </page>"""
 
@@ -420,7 +422,7 @@ def test_branch_import_repairs_index_and_generates_from_each_note(logged, monkey
     sources = logged.get("/api/sources").json()["sources"]
     assert next(s for s in sources if s["id"] == first["id"])["status"] == "ready"
     proposals = inbox(logged)
-    assert {p["url"] for p in proposals} == {notion.link(note), notion.link(nested)}
+    assert {p["url"] for p in proposals} == {pages.link(note), pages.link(nested)}
 
 
 def test_rest_children_paginate_without_fetching_child_contents(logged, monkeypatch):
@@ -443,7 +445,7 @@ def test_rest_children_paginate_without_fetching_child_contents(logged, monkeypa
             "next_cursor": None,
         }
 
-    monkeypatch.setattr(notion.Notion, "call", call)
+    monkeypatch.setattr(Notion, "call", call)
     result = logged.get(
         f"/api/notion/children/{root}", params={"cursor": "rest-next"}
     ).json()
@@ -467,10 +469,10 @@ def test_rest_browse_lists_shared_items_without_title_filter(logged, monkeypatch
             "next_cursor": None,
         }
 
-    monkeypatch.setattr(notion.Notion, "call", call)
+    monkeypatch.setattr(Notion, "call", call)
     result = logged.get("/api/notion/browse", params={"cursor": "next"}).json()
     assert result["pages"] == [
-        {"id": uid, "kind": "data_source", "title": "Notes", "url": notion.link(uid)}
+        {"id": uid, "kind": "data_source", "title": "Notes", "url": pages.link(uid)}
     ]
 
 
@@ -501,7 +503,7 @@ def test_rest_view_reads_only_titles_in_saved_order(logged, monkeypatch):
             }
         }
 
-    monkeypatch.setattr(notion.Notion, "call", call)
+    monkeypatch.setattr(Notion, "call", call)
     search = "/api/notion/search"
     result = logged.post(search, json={"query": url}).json()
     assert result["pages"][0]["id"] == first
@@ -559,13 +561,13 @@ def test_rest_import_includes_nested_text_and_omits_tasks(logged, monkeypatch):
             ]
         }
 
-    monkeypatch.setattr(notion.Notion, "call", fake_call)
+    monkeypatch.setattr(Notion, "call", fake_call)
     src = add_notion(logged, uid)
     assert logged.post(f"/api/sources/{src}/generate?method=manual").json() == {
         "added": 1
     }
     resolve(logged, inbox(logged))
-    expected = notion.link(uid) + "#" + nested.replace("-", "")
+    expected = pages.link(uid) + "#" + nested.replace("-", "")
     assert logged.get("/api/cards?search=Question").json()[0]["source_url"] == expected
 
 
@@ -577,11 +579,9 @@ def test_opt_in_schedule_and_signed_duplicate_events(logged, monkeypatch):
     content = ["Original"]
 
     def page(self, key):
-        return notion.Page(
-            "Demo", [{"id": "ref", "text": content[0]}], notion.link(key)
-        )
+        return Page("Demo", [{"id": "ref", "text": content[0]}], pages.link(key))
 
-    monkeypatch.setattr(notion.Notion, "read", page)
+    monkeypatch.setattr(Notion, "read", page)
 
     def unexpected(*args, **kwargs):
         raise AssertionError("Sync may not invoke a model")
@@ -667,7 +667,7 @@ def test_notions_integration_expired_setup_and_no_mcp_webhook(logged, monkeypatc
     assert logged.post("/api/notion/webhook/setup").status_code == 409
     logged.delete("/api/notion/connection")
     install_connection("internal")
-    monkeypatch.setattr(notion, "time", lambda: 1000)
+    monkeypatch.setattr(webhooks, "time", lambda: 1000)
     setup = logged.post("/api/notion/webhook/setup").json()["url"]
-    monkeypatch.setattr(notion, "time", lambda: 1901)
+    monkeypatch.setattr(webhooks, "time", lambda: 1901)
     assert logged.post(setup, json={"verification_token": "late"}).status_code == 403

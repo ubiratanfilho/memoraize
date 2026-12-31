@@ -8,7 +8,8 @@ from test_study import get_attempt, rate, reveal
 
 from backend import ai
 from backend.charts import Exercise, exercise
-from backend.connectors import notion
+from backend.connectors.notion import images, pages
+from backend.connectors.notion.client import Notion
 from backend.db import transaction
 
 PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
@@ -47,7 +48,7 @@ def test_image_extraction_ignores_external_repeated_and_fenced_images():
     ~~~
     ![Distribution]({other})
     Another note"""
-    items = notion.mcp_passages(text, str(page))
+    items = pages.mcp_passages(text, str(page))
     pictures = [p for p in items if "image" in p]
     assert [p["image"] for p in pictures] == [ref, other]
     assert pictures[0]["url"].endswith("#" + block.hex)
@@ -81,7 +82,7 @@ def test_mcp_attachment_to_approved_card(logged, monkeypatch):
         assert name == "notion-get-file-content" and args == {"file": ref}
         return {"content": [{"type": "image", "mimeType": "image/png", "data": PNG}]}
 
-    monkeypatch.setattr(notion.Notion, "call", call)
+    monkeypatch.setattr(Notion, "call", call)
     src = add_notion(logged, uid)
     path = f"/api/sources/{src}/generate"
     assert logged.get("/api/sources").json()["sources"][0]["images"] == 1
@@ -120,7 +121,7 @@ def test_mcp_attachment_to_approved_card(logged, monkeypatch):
         assert PNG not in str(row)
         assert row["passages"][1]["text"] == "Imagem 1 · Distribuição"
         assert row["source_ref"] == "img1"
-        assert row["source_url"] == notion.link(uid) + "#" + block.hex
+        assert row["source_url"] == pages.link(uid) + "#" + block.hex
         assert row["visual"]["chart"] == LINE
 
 
@@ -134,7 +135,7 @@ def test_image_only_note_limits_and_revocation(logged, monkeypatch):
             return {"text": f'<content><image source="{ref}" /></content>'}
         return IMAGE
 
-    monkeypatch.setattr(notion.Notion, "tool", tool)
+    monkeypatch.setattr(Notion, "tool", tool)
     src = add_notion(logged, uid)
     path = f"/api/sources/{src}/generate"
     monkeypatch.setenv("OPENAI_API_KEY", "test-server-key")
@@ -153,9 +154,9 @@ def test_image_only_note_limits_and_revocation(logged, monkeypatch):
     assert generate().json() == {"added": 0}
     assert requests[0]["input"][0]["content"][-1]["image_url"] == IMAGE
     with monkeypatch.context() as limits:
-        limits.setattr(notion, "MAX_TOTAL_BYTES", 5)
+        limits.setattr(images, "MAX_TOTAL_BYTES", 5)
         assert generate().json()["detail"] == "images_large"
-    monkeypatch.setattr(notion, "MAX_IMAGES", 0)
+    monkeypatch.setattr(images, "MAX_IMAGES", 0)
     assert generate().json()["detail"] == "images_large"
     assert logged.delete("/api/notion/connection").is_success
     assert logged.post(path).status_code == 403
@@ -174,13 +175,13 @@ def test_image_only_note_limits_and_revocation(logged, monkeypatch):
 )
 def test_rejects_external_or_invalid_notion_images(url):
     with pytest.raises(ValueError):
-        notion.image_size(url)
+        images.image_size(url)
 
 
 def test_rejects_oversized_notion_image(monkeypatch):
-    monkeypatch.setattr(notion, "MAX_IMAGE_BYTES", 1)
+    monkeypatch.setattr(images, "MAX_IMAGE_BYTES", 1)
     with pytest.raises(ValueError):
-        notion.image_size(IMAGE)
+        images.image_size(IMAGE)
 
 
 @pytest.mark.parametrize(

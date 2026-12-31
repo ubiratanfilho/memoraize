@@ -8,7 +8,9 @@ import httpx
 from test_study import get_attempt, rate, reveal
 
 from backend import ai
-from backend.connectors import notion
+from backend.connectors import Page
+from backend.connectors.notion import connection, pages
+from backend.connectors.notion.client import Notion
 from backend.db import transaction
 
 
@@ -89,7 +91,7 @@ def test_text_edit_replay_batch_and_detach(logged):
 def test_notion_refresh_proposal_during_review_and_revocation(logged, monkeypatch):
     uid = str(uuid4())
     monkeypatch.setattr(
-        notion,
+        connection,
         "request_json",
         lambda *args, **kwargs: {"bot": {"workspace_name": "Lab"}},
     )
@@ -98,11 +100,9 @@ def test_notion_refresh_proposal_during_review_and_revocation(logged, monkeypatc
 
     def read(self, key):
         assert key == uid
-        return notion.Page(
-            "Lesson", [{"id": "p1", "text": current[0]}], notion.link(uid)
-        )
+        return Page("Lesson", [{"id": "p1", "text": current[0]}], pages.link(uid))
 
-    monkeypatch.setattr(notion.Notion, "read", read)
+    monkeypatch.setattr(Notion, "read", read)
     deck = logged.post("/api/decks", json={"title": "Lecture", "color": "sky"}).json()[
         "id"
     ]
@@ -187,7 +187,7 @@ def test_notions_oauth_state_and_webhook(logged, monkeypatch):
         assert len(kwargs["data"]["code_verifier"]) > 40
         return {"access_token": "synthetic-mcp"}
 
-    monkeypatch.setattr(notion, "request_json", request_json)
+    monkeypatch.setattr(connection, "request_json", request_json)
     result = logged.post("/api/notion/connect").json()
     params = parse_qs(urlsplit(result["url"]).query)
     assert params["code_challenge_method"] == ["S256"]

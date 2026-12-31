@@ -13,7 +13,7 @@ from test_visuals import IMAGE, LINE, PNG, decision
 
 from api.index import app
 from backend import ai
-from backend.connectors import notion
+from backend.connectors.notion.client import Notion
 from backend.db import transaction
 
 
@@ -55,7 +55,7 @@ def test_one_confirmed_request_for_a_page_with_nine_images(hosted, monkeypatch, 
             json=completed(decisions=[decision({"exercise": LINE}, ref)]),
         )
 
-    monkeypatch.setattr(notion.Notion, "tool", tool)
+    monkeypatch.setattr(Notion, "tool", tool)
     monkeypatch.setattr(httpx, "post", provider)
     src = add_notion(hosted, str(uuid4()))
     path = f"/api/sources/{src}/generate?method=ai"
