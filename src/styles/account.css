@@ -1,0 +1,120 @@
+/* Arrival and onboarding */
+.account {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100dvh;
+  background: var(--surface);
+  padding: 18px;
+}
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: var(--canvas);
+  border-radius: 28px;
+  padding: clamp(32px, 4.5vw, 78px);
+}
+.welcome-title {
+  margin-block: auto;
+  padding: 58px 0 96px;
+}
+.welcome-title h1 {
+  font-size: clamp(39px, 4.25vw, 70px);
+  letter-spacing: -0.054em;
+  line-height: 1.13;
+}
+.welcome-title em {
+  color: var(--accent);
+  font-style: normal;
+}
+.welcome-title p {
+  margin-top: 23px;
+  max-width: 415px;
+  font-size: clamp(16px, 1.35vw, 20px);
+  line-height: 1.6;
+}
+.auth-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 72px 32px 86px;
+}
+.auth-body .theme-toggle {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.auth-fields {
+  width: 100%;
+  max-width: 414px;
+}
+.auth-fields h1 {
+  font-size: 35px;
+  margin: 15px 0 9px;
+  letter-spacing: -0.045em;
+}
+.auth-fields form {
+  margin-top: 30px;
+}
+.auth-fields .primary {
+  margin-top: 4px;
+}
+.auth-fields .link {
+  padding: 4px;
+}
+.auth-fields input {
+  min-height: 49px;
+}
+.auth-note {
+  position: absolute;
+  bottom: 28px;
+  font-size: 12px;
+}
+.onboarding {
+  margin: 0 auto;
+  max-width: 620px;
+  padding: 42px 22px 62px;
+}
+.onboard-card {
+  margin-top: 28px;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.intro {
+  padding: 28px 32px 35px;
+}
+.intro h1 {
+  font-size: 29px;
+  margin-bottom: 6px;
+}
+.options {
+  display: grid;
+  gap: 11px;
+  margin-top: 22px;
+}
+.option {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 15px;
+  padding: 15px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+}
+.option > svg {
+  margin-left: auto;
+  width: 18px;
+  color: var(--muted);
+}
+.option strong {
+  display: block;
+  margin-bottom: 3px;
+}
+.option:hover {
+  border-color: var(--accent);
+  background: var(--canvas);
+}

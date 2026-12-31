@@ -15,7 +15,9 @@ from backend import ai
 from backend.auth import DB, Member, User, digest
 from backend.charts import Exercise, exercise
 from backend.connectors import Page, display_excerpt, text_passages, web
-from backend.connectors.notion import Notion, load_images, page_id
+from backend.connectors.notion.client import Notion
+from backend.connectors.notion.images import load_images
+from backend.connectors.notion.pages import page_id
 from backend.db import utc_now
 from backend.library import get_deck
 from backend.models import Draft, Payload, Title

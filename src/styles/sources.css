@@ -1,0 +1,254 @@
+/* Source material */
+.import-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.import-options button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 16px;
+  font-weight: 640;
+  text-align: left;
+}
+.import-options button:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+.import-options button > svg {
+  margin-left: auto;
+  color: var(--muted);
+}
+.import-options .deck-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+.note-picker.stack {
+  gap: 10px;
+}
+.note-picker .picker .checkbox {
+  padding: 11px 14px;
+}
+.note-picker .picker .checkbox:hover,
+.page-preview {
+  background: var(--canvas);
+}
+.page-preview {
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+.source-tabs,
+.source-tabs a,
+.source-tabs b,
+.search-line,
+.settings-section h2 {
+  display: flex;
+  align-items: center;
+}
+.source-tabs {
+  margin: 27px 0 22px;
+  gap: 30px;
+  border-bottom: 1px solid var(--line);
+}
+.source-tabs a {
+  font-weight: 610;
+  gap: 8px;
+  color: var(--muted);
+  padding: 0 0 14px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.source-tabs b {
+  background: var(--soft);
+  justify-content: center;
+  padding: 0 7px;
+  min-width: 23px;
+  height: 23px;
+  font-size: 12px;
+  border-radius: 20px;
+}
+.source-tabs a[aria-current] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.source-tabs a[aria-current] b {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.source {
+  padding: 21px 24px;
+}
+.source .row {
+  padding: 0;
+  min-height: 0;
+}
+.source-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin-left: 61px;
+  margin-top: 10px;
+}
+.source .actions {
+  gap: 8px;
+}
+.source .link {
+  font-size: 13px;
+}
+.proposal,
+.settings-section {
+  padding: 25px 28px;
+}
+.proposal {
+  gap: 13px;
+}
+.proposal .prose {
+  color: var(--ink);
+}
+.criteria {
+  font-size: 14px;
+  color: var(--ink);
+}
+.criteria li + li {
+  margin-top: 5px;
+}
+.evidence {
+  background: var(--canvas);
+  border-radius: 10px;
+  padding: 12px 15px;
+  font-size: 14px;
+}
+.evidence p {
+  max-height: 210px;
+  overflow: auto;
+  margin: 6px 0 9px;
+}
+.search-line {
+  gap: 8px;
+}
+.search-line .icon {
+  width: 46px;
+  height: 46px;
+}
+.notion-sections {
+  gap: 7px;
+}
+.notion-sections .pill {
+  min-height: 37px;
+  padding: 7px 12px;
+}
+.notion-location {
+  gap: 8px;
+}
+.notion-location strong,
+.notion-tree-title {
+  overflow-wrap: anywhere;
+}
+.picker {
+  max-height: 35vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.picker > * + * {
+  border-top: 1px solid var(--line);
+}
+.notion-tree {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.notion-tree li + li {
+  border-top: 1px solid var(--line);
+}
+.notion-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 46px;
+  padding: 2px 5px;
+}
+.notion-tree-row:hover {
+  background: var(--canvas);
+}
+.notion-tree-row .icon {
+  width: 34px;
+  height: 40px;
+}
+.notion-tree-row .icon svg {
+  width: 16px;
+  height: 16px;
+}
+.notion-tree-row .checkbox,
+.notion-tree-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 7px 2px;
+  text-align: left;
+}
+.notion-tree-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 21px;
+  flex-shrink: 0;
+  font-size: 17px;
+  color: var(--muted);
+}
+.notion-tree-branch:not([hidden]) {
+  margin: 0 0 5px clamp(10px, 4vw, 23px);
+  border-left: 1px solid var(--line);
+}
+.notion-tree-branch .warning {
+  margin: 5px;
+}
+.notion-tree-empty {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+}
+.picker > button,
+.notion-tree-branch > button {
+  width: 100%;
+  justify-content: flex-start;
+  border-radius: 0;
+}
+.picker-destination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+.picker-destination label {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.picker-destination select {
+  text-overflow: ellipsis;
+}
+.picker-create {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--canvas);
+}
+.generation-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--canvas);
+  border-radius: 12px;
+  padding: 14px 16px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.generation-summary svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}

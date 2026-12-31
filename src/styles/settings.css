@@ -1,0 +1,26 @@
+.settings {
+  max-width: 770px;
+  margin: 0 auto;
+}
+.settings > .page-title {
+  margin: 20px 0;
+}
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+.settings-section h2 {
+  gap: 10px;
+  font-size: 20px;
+}
+.settings-section p {
+  font-size: 14px;
+}
+.settings > .settings-section,
+.settings > .warning {
+  margin-top: 18px;
+}
+.bottom-actions {
+  margin-top: 23px;
+}

@@ -10,7 +10,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { api, type Preferences, type User, useAction } from "./data";
-import { Spinner, Warning } from "./ui";
+import { Spinner, Warning } from "./components/ui";
 
 function preferences(user: User): Preferences {
   const { name, retention, daily_limit, timezone, study_language, sync_days } =

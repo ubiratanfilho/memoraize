@@ -22,7 +22,7 @@ import {
   totalDue,
   useAction,
 } from "./data";
-import { DeckIcon, FormButtons, Modal, Warning } from "./ui";
+import { DeckIcon, FormButtons, Modal, Warning } from "./components/ui";
 import { Week } from "./Progress";
 
 function greeting(now: string, zone: string) {

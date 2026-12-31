@@ -23,16 +23,19 @@ import {
   useAction,
   useResource,
 } from "./data";
-import { Account, Onboard } from "./Account";
+import { Account } from "./account/Account";
+import { Onboard } from "./account/Onboard";
 import { Today } from "./Today";
 import { Progress } from "./Progress";
-import { Library, CardForm, DeckForm, type Editor } from "./Library";
+import { Library, type Editor } from "./library/Library";
+import { CardForm } from "./library/CardForm";
+import { DeckForm } from "./library/DeckForm";
 import { Settings } from "./Settings";
-import { Sources } from "./Sources";
-import { Study } from "./Study";
-import { Brand, Loading, SourceLinks, Warning } from "./ui";
-import { initializeTheme, ThemeToggle } from "./ThemeToggle";
-import "./style.css";
+import { Sources } from "./sources/Sources";
+import { Study } from "./study/Study";
+import { Brand, Loading, SourceLinks, Warning } from "./components/ui";
+import { initializeTheme, ThemeToggle } from "./components/ThemeToggle";
+import "./styles/index.css";
 
 let invitation =
   new URLSearchParams(location.hash.slice(1)).get("activate") || "";

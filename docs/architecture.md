@@ -190,7 +190,7 @@ to identify the revision. Generation, approval and review are separate actions.
   every hop and connects to a checked IP with the original host and TLS name.
   It extracts plain text without loading subresources. Preview writes nothing
   to the database. Saving uses the final URL and the edited text.
-- The [Notion connector](../backend/connectors/notion.py) handles
+- The [Notion connector](../backend/connectors/notion/) handles
   [authorization](https://developers.notion.com/guides/authorization/overview),
   page selection, block traversal, MCP images and
   [webhooks](https://developers.notion.com/reference/webhooks-events-delivery).
