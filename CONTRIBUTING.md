@@ -13,6 +13,25 @@ Describe a scheduling problem with the initial card state, rating sequence
 and time zone. Use invented examples for notes and answers. Follow the
 [security policy](SECURITY.md) for private reports.
 
+## Find the code
+
+Start at [the React entry point](src/main.tsx) for navigation or
+[the FastAPI entry point](api/index.py) for route registration.
+Today, Progress and Settings each fit in a single file in [`src/`](src/).
+
+| Area | Where to look |
+| --- | --- |
+| Sign-in and onboarding | [Account](src/account/) |
+| Decks, cards and review history | [Library](src/library/) |
+| Importers and card suggestions | [Sources](src/sources/), including the [Notion picker](src/sources/notion/) |
+| Review sessions, dictation and chat | [Study](src/study/) |
+| Shared controls, charts and math | [Components](src/components/) |
+| Source processing | [Sources API](backend/sources.py), [Notion](backend/connectors/notion/) and [web](backend/connectors/web.py) connectors |
+
+Keep frontend tests next to the code they exercise and Python tests in
+[`tests/`](tests/). The [style entry point](src/styles/index.css) sets the
+cascade order, with responsive rules last.
+
 ## Make a change
 
 1. Fork the project and create a branch from `main`.
