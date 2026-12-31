@@ -12,10 +12,10 @@ import {
   LoaderCircle,
   X,
 } from "lucide-react";
-import type { Color, Deck, Draft } from "./data";
+import type { Color, Deck, Draft } from "../data";
 import { MathText } from "./MathText";
 import { CardChart } from "./CardChart";
-import license from "../LICENSE.txt?url";
+import license from "../../LICENSE.txt?url";
 
 const art = {
   mint: BrainCircuit,

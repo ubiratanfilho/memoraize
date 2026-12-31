@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { FileText, FolderOpen } from "lucide-react";
-import { api, count, useAction } from "./data";
+import { api, count, useAction } from "../data";
 import { obsidianText, readNote } from "./reading";
 import type { NewProps, Source } from "./Sources";
-import { DeckSelect, Modal, Spinner, Warning } from "./ui";
+import { DeckSelect, Modal, Spinner, Warning } from "../components/ui";
 
 type Note = { file: File; path: string; existing?: Source };
 

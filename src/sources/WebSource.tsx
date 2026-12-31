@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { api, ApiError, useAction } from "./data";
+import { api, ApiError, useAction } from "../data";
 import type { NewProps, Source } from "./Sources";
-import { DeckSelect, FormButtons, Modal, Warning } from "./ui";
+import { DeckSelect, FormButtons, Modal, Warning } from "../components/ui";
 
 type Article = { title: string; text: string; url: string };
 

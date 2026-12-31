@@ -289,7 +289,7 @@ Set `MEMORAIZE_LOCAL=1` only for local HTTP development. The deployed app
 requires HTTPS cookies. Keep secrets out of Vite's public environment.
 
 For a modified deployment, update the **Source code** link in
-[`SourceLinks`](../src/ui.tsx) to offer the corresponding source for
+[`SourceLinks`](../src/components/ui.tsx) to offer the corresponding source for
 the version you serve. Include the build and installation files. Keep
 all instance-specific data and keys out of the source archive.
 

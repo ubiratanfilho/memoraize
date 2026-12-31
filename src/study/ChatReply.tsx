@@ -1,7 +1,7 @@
 import { memo } from "react";
 import MarkdownIt from "markdown-it";
 import remend from "remend";
-import { delimitedMath, typeset } from "./MathText";
+import { delimitedMath, typeset } from "../components/MathText";
 
 // Treat provider output as untrusted. Keep labels without loading external resources.
 const markdown = new MarkdownIt({ html: false });

@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { Sources } from "./Sources";
-import type { Home, User } from "./data";
+import type { Home, User } from "../data";
 
 async function renderSources(
   hasKey: boolean,

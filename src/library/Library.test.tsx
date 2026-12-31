@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { Library } from "./Library";
-import type { Home, User } from "./data";
+import type { Home, User } from "../data";
 
 const card = {
   id: 21,

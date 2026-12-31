@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { Study } from "./Study";
-import type { User } from "./data";
+import type { User } from "../data";
 
 const profile: User = {
   email: "learner@example.org",

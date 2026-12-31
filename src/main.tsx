@@ -23,15 +23,15 @@ import {
   useAction,
   useResource,
 } from "./data";
-import { Account, Onboard } from "./Account";
+import { Account, Onboard } from "./account/Account";
 import { Today } from "./Today";
 import { Progress } from "./Progress";
-import { Library, CardForm, DeckForm, type Editor } from "./Library";
+import { Library, CardForm, DeckForm, type Editor } from "./library/Library";
 import { Settings } from "./Settings";
-import { Sources } from "./Sources";
-import { Study } from "./Study";
-import { Brand, Loading, SourceLinks, Warning } from "./ui";
-import { initializeTheme, ThemeToggle } from "./ThemeToggle";
+import { Sources } from "./sources/Sources";
+import { Study } from "./study/Study";
+import { Brand, Loading, SourceLinks, Warning } from "./components/ui";
+import { initializeTheme, ThemeToggle } from "./components/ThemeToggle";
 import "./style.css";
 
 let invitation =

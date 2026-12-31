@@ -17,8 +17,8 @@ import {
   useAction,
   useResource,
 } from "./data";
-import { Loading, Warning } from "./ui";
-import { MathText } from "./MathText";
+import { Loading, Warning } from "./components/ui";
+import { MathText } from "./components/MathText";
 
 type Log = {
   ratings: { rating: Rating; n: number }[];

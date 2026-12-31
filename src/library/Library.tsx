@@ -32,7 +32,7 @@ import {
   totalDue,
   useAction,
   useResource,
-} from "./data";
+} from "../data";
 import {
   colorLabels,
   DeckIcon,
@@ -44,8 +44,8 @@ import {
   Loading,
   Modal,
   Warning,
-} from "./ui";
-import { MathText } from "./MathText";
+} from "../components/ui";
+import { MathText } from "../components/MathText";
 
 export type Editor =
   { type: "deck"; deck?: Deck } | { type: "card"; card?: Card; deck: number };

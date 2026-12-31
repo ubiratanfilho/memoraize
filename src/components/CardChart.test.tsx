@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { CardChart } from "./CardChart";
-import type { Chart } from "./data";
+import type { Chart } from "../data";
 
 const examples: Chart[] = [
   { kind: "regression", predicted: 6, observed: 9 },

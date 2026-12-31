@@ -2,10 +2,16 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Upload } from "lucide-react";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { api, ApiError, count, useAction } from "./data";
+import { api, ApiError, count, useAction } from "../data";
 import { readPages, selectedPages, type PdfPage } from "./reading";
 import type { NewProps } from "./Sources";
-import { DeckSelect, FormButtons, Loading, Modal, Warning } from "./ui";
+import {
+  DeckSelect,
+  FormButtons,
+  Loading,
+  Modal,
+  Warning,
+} from "../components/ui";
 
 export function PdfSource({ decks, refresh, close }: NewProps) {
   const [file, setFile] = useState<File>();

@@ -6,8 +6,8 @@ import {
   FileText,
   NotebookText,
 } from "lucide-react";
-import { api, useAction } from "./data";
-import { Spinner, Warning } from "./ui";
+import { api, useAction } from "../../data";
+import { Spinner, Warning } from "../../components/ui";
 
 export type NotionPage = {
   id: string;

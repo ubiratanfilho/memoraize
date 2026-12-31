@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Mic, Square, X } from "lucide-react";
-import { api, ApiError } from "./data";
-import { Spinner } from "./ui";
+import { api, ApiError } from "../data";
+import { Spinner } from "../components/ui";
 
 type Capture = {
   abort: AbortController;

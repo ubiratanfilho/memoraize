@@ -10,9 +10,9 @@ import {
   Plus,
   ShieldCheck,
 } from "lucide-react";
-import { api, type User, useAction } from "./data";
-import { Brand, SourceLinks, Spinner, Warning } from "./ui";
-import { ThemeToggle } from "./ThemeToggle";
+import { api, type User, useAction } from "../data";
+import { Brand, SourceLinks, Spinner, Warning } from "../components/ui";
+import { ThemeToggle } from "../components/ThemeToggle";
 
 export function Account({
   first,

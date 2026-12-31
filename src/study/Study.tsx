@@ -31,7 +31,7 @@ import {
   totalDue,
   type User,
   useResource,
-} from "./data";
+} from "../data";
 import {
   Brand,
   DeckIcon,
@@ -40,10 +40,10 @@ import {
   Modal,
   Spinner,
   Warning,
-} from "./ui";
+} from "../components/ui";
 import { Dictation } from "./Dictation";
-import { MathText } from "./MathText";
-import { CardChart } from "./CardChart";
+import { MathText } from "../components/MathText";
+import { CardChart } from "../components/CardChart";
 import { ReviewChat } from "./ReviewChat";
 
 const statusText = {

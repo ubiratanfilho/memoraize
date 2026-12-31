@@ -35,12 +35,12 @@ import {
   type User,
   useAction,
   useResource,
-} from "./data";
+} from "../data";
 import {
   NotionPageList,
   type NotionPage,
   type PageResults,
-} from "./NotionPageList";
+} from "./notion/NotionPageList";
 import {
   DeckSelect,
   DraftFields,
@@ -51,9 +51,9 @@ import {
   Modal,
   Spinner,
   Warning,
-} from "./ui";
-import { MathText } from "./MathText";
-import { CardChart } from "./CardChart";
+} from "../components/ui";
+import { MathText } from "../components/MathText";
+import { CardChart } from "../components/CardChart";
 import { ObsidianSource } from "./ObsidianSource";
 import { PdfSource } from "./PdfSource";
 import { WebSource } from "./WebSource";

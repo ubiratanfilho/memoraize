@@ -11,9 +11,9 @@ import {
   MessageCircleQuestionMark,
   SendHorizontal,
 } from "lucide-react";
-import { ApiError, streamReply, useAction } from "./data";
-import { MathText } from "./MathText";
-import { Warning } from "./ui";
+import { ApiError, streamReply, useAction } from "../data";
+import { MathText } from "../components/MathText";
+import { Warning } from "../components/ui";
 
 type Turn = { question: string; reply: string };
 const ChatReply = lazy(() => import("./ChatReply"));

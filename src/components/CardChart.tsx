@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import type { Visual } from "./data";
+import type { Visual } from "../data";
 
 const accent = "var(--accent)";
 const orange = "var(--orange)";

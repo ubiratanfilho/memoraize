@@ -1,5 +1,5 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { ApiError } from "./data";
+import { ApiError } from "../data";
 
 export function selectedPages(range: string, total: number) {
   const numbers = new Set<number>();
