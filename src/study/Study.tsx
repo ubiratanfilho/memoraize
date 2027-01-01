@@ -78,6 +78,8 @@ export function Study({
   const [reviewAgain, setReviewAgain] = useState(false);
   const lock = useRef(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const focusedAttempt = useRef<string>(undefined);
+  const attempt = question?.attempt;
   const summary = useResource<Home>(limitReached ? "/home" : null);
   const day =
     limitReached && !summary.loading && !summary.error
@@ -144,6 +146,19 @@ export function Study({
   useEffect(() => {
     void perform(() => next([], plan.infiniteOn));
   }, []);
+  useEffect(() => {
+    if (
+      attempt &&
+      focusedAttempt.current !== attempt &&
+      !busy &&
+      !paused &&
+      !help &&
+      textarea.current
+    ) {
+      textarea.current.focus({ preventScroll: true });
+      focusedAttempt.current = attempt;
+    }
+  }, [attempt, busy, paused, help]);
   function check(evaluate: boolean) {
     if (!question) return;
     void perform(async () => {

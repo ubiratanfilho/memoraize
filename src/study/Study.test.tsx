@@ -29,6 +29,78 @@ async function enterText(input: HTMLTextAreaElement, text: string) {
   });
 }
 
+test("the answer field is ready to type on each card in a keyboard review", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("scrollTo", vi.fn());
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  onTestFinished(async () => {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  });
+
+  const first = {
+    id: 1,
+    attempt: "first",
+    title: "Examples",
+    color: "mint",
+    question: "First question?",
+  };
+  const second = {
+    ...first,
+    id: 2,
+    attempt: "second",
+    question: "Next question?",
+  };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(first))
+    .mockResolvedValueOnce(
+      Response.json({
+        answer: "42",
+        criteria: [],
+        verdict: { verdict: "correct", feedback: "Correct." },
+        intervals: { 1: 60, 2: 330, 3: 600, 4: 691200 },
+      }),
+    )
+    .mockResolvedValueOnce(Response.json({ review_id: 1 }))
+    .mockResolvedValueOnce(Response.json(second));
+  vi.stubGlobal("fetch", fetch);
+  const press = (key: string, metaKey = false) =>
+    act(async () =>
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent("keydown", { key, metaKey, bubbles: true }),
+      ),
+    );
+
+  await act(async () =>
+    root.render(
+      <Study user={profile} plan={{ size: 2, deck: null }} exit={vi.fn()} />,
+    ),
+  );
+  const input = host.querySelector("textarea")!;
+  expect(document.activeElement).toBe(input);
+  await enterText(input, "42");
+  await press("Enter", true);
+  expect(fetch.mock.calls[1][0]).toBe("/api/review/first/check");
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({
+    answer: "42",
+    evaluate: true,
+  });
+  await press("3");
+  expect(fetch.mock.calls[2][0]).toBe("/api/review/rate");
+  expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({
+    attempt: "first",
+    rating: 3,
+  });
+  expect(host.textContent).toContain("Next question?");
+  const nextInput = host.querySelector("textarea")!;
+  expect(document.activeElement).toBe(nextInput);
+  expect(nextInput.value).toBe("");
+});
+
 test("infinite mode requires a click and undo restores the mode of each rating", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("scrollTo", vi.fn());
