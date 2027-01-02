@@ -321,8 +321,7 @@ progress::-moz-progress-bar {
   font-weight: 500;
   letter-spacing: -0.025em;
 }
-.your-answer .link,
-.verdict .link {
+.answer :where(.between) > .link {
   font-size: 13px;
   font-weight: 550;
   min-height: 44px;

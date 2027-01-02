@@ -246,11 +246,31 @@ def check(attempt: UUID, body: Check, user: User):
     }
 
 
-@router.post("/review/{attempt}/chat")
-def chat(attempt: UUID, body: ReviewChat, user: User):
+def revealed_attempt(user: User, attempt: UUID):
     row = active_attempt(user, attempt)
     if not row["revealed_at"]:
         raise HTTPException(409, "reveal_first")
+    return row
+
+
+@router.delete("/review/{attempt}/card")
+def delete_review_card(attempt: UUID, user: User):
+    db = user.db
+    with db.transaction():
+        user.lock()
+        row = revealed_attempt(user, attempt)
+        card = (user.id, row["card_id"])
+        db.execute("DELETE FROM proposals WHERE member=%s AND target=%s", card)
+        db.execute("DELETE FROM reviews WHERE member=%s AND card_id=%s", card)
+        db.execute("DELETE FROM attempts WHERE member=%s AND card_id=%s", card)
+        db.execute("DELETE FROM cards WHERE member=%s AND id=%s", card)
+        # Previous ratings on this card may have counted toward today's limits.
+        return home(user)
+
+
+@router.post("/review/{attempt}/chat")
+def chat(attempt: UUID, body: ReviewChat, user: User):
+    row = revealed_attempt(user, attempt)
     try:
         graded = decrypt(body.token)
     except InvalidToken as exc:
@@ -274,9 +294,7 @@ def rate(body: RatingRequest, user: User):
             if prior["rating"] != body.rating or prior["undone_at"]:
                 raise HTTPException(409, "stale_card")
             return {"review_id": prior["id"], "due": prior["result"]["due"]}
-        row = active_attempt(user, body.attempt)
-        if not row["revealed_at"]:
-            raise HTTPException(409, "reveal_first")
+        row = revealed_attempt(user, body.attempt)
         now = utc_now()
         new_allowed = check_review_limits(user, now, body.infinite_on)
         if row["memory"] is None and not new_allowed:

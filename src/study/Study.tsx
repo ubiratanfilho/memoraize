@@ -14,6 +14,7 @@ import {
   RotateCcw,
   SkipForward,
   Sparkles,
+  Trash2,
   X,
 } from "lucide-react";
 import {
@@ -36,6 +37,7 @@ import {
   Brand,
   DeckIcon,
   Evidence,
+  FormButtons,
   Loading,
   Modal,
   Spinner,
@@ -71,7 +73,11 @@ export function Study({
   const [limitReached, setLimitReached] = useState(false);
   const [infiniteOn, setInfiniteOn] = useState(plan.infiniteOn);
   const [paused, setPaused] = useState(false);
-  const [last, setLast] = useState<{ id: number; infiniteOn?: string }[]>([]);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [size, setSize] = useState(plan.size);
+  const [last, setLast] = useState<
+    { id: number; cardId: number; infiniteOn?: string }[]
+  >([]);
   const [busy, setBusy] = useState(false);
   const [skipped, setSkipped] = useState<number[]>([]);
   const [help, setHelp] = useState(false);
@@ -88,7 +94,7 @@ export function Study({
   const canEvaluate = user.has_key && !!answer.trim();
   const canDictate = user.has_key && !paused && !help;
   const completion = last.length;
-  const expected = Math.max(plan.size, completion + (question ? 1 : 0));
+  const expected = Math.max(size, completion + (question ? 1 : 0));
   const helpButton = (
     <button
       className="plain icon"
@@ -184,7 +190,10 @@ export function Study({
         "POST",
         { attempt: question.attempt, rating, infinite_on: infiniteOn },
       );
-      setLast([...last, { id: accepted.review_id, infiniteOn }]);
+      setLast([
+        ...last,
+        { id: accepted.review_id, cardId: question.id, infiniteOn },
+      ]);
       await next(skipped, infiniteOn);
     });
   }
@@ -205,8 +214,38 @@ export function Study({
       await next(ids, infiniteOn);
     });
   }
+  async function reloadQueue(kept: typeof last, updated?: Home) {
+    setConfirmDelete(false);
+    setQuestion(undefined);
+    const home = updated ?? (await api<Home>("/home"));
+    // Deleting a card can erase earlier ratings. Only the most recent
+    // ratings above the daily limit can still undo into infinite mode.
+    const extra = home.today - home.review_limit;
+    setLast(
+      kept.map((review, i) =>
+        kept.length - i <= extra
+          ? review
+          : { ...review, infiniteOn: undefined },
+      ),
+    );
+    setSize(kept.length + totalDue(home, plan.deck).total);
+    const stillInfinite = home.remaining === 0 && home.date === infiniteOn;
+    await next(skipped, stillInfinite ? infiniteOn : undefined);
+  }
+  function deleteCard() {
+    if (!question || reload) return;
+    void perform(async () => {
+      const updated = await api<Home>(
+        "/review/" + question.attempt + "/card",
+        "DELETE",
+      );
+      const kept = last.filter((review) => review.cardId !== question.id);
+      await reloadQueue(kept, updated);
+    });
+  }
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (confirmDelete) return;
       if (e.key === "Escape" && !help && !paused) {
         e.preventDefault();
         setPaused(true);
@@ -220,6 +259,7 @@ export function Study({
         paused ||
         help ||
         busy ||
+        reload ||
         !question ||
         e.target instanceof HTMLTextAreaElement ||
         e.target instanceof HTMLInputElement
@@ -241,6 +281,16 @@ export function Study({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+  const reloadButton = (
+    <button
+      type="button"
+      className="secondary center"
+      disabled={busy}
+      onClick={() => void perform(() => reloadQueue(last))}
+    >
+      Reload queue
+    </button>
+  );
   return (
     <div className="study-shell">
       <header className="study-nav">
@@ -301,16 +351,10 @@ export function Study({
             )}
           </div>
         )}
-        <Warning message={error} />
-        {(reload || (error && question === undefined)) && (
-          <button
-            className="secondary center"
-            disabled={busy}
-            onClick={() => void perform(() => next(skipped, infiniteOn))}
-          >
-            Reload queue
-          </button>
-        )}
+        {!confirmDelete && <Warning message={error} />}
+        {!confirmDelete &&
+          (reload || (error && question === undefined)) &&
+          reloadButton}
         {question === undefined && !error && (
           <Loading text="Loading the next question…" />
         )}
@@ -452,7 +496,19 @@ export function Study({
                   </div>
                 )}
                 <div>
-                  <span className="answer-label">Reference answer</span>
+                  <div className="between">
+                    <span className="answer-label">Reference answer</span>
+                    <button
+                      className="link red"
+                      disabled={busy || reload}
+                      onClick={() => {
+                        setError("");
+                        setConfirmDelete(true);
+                      }}
+                    >
+                      <Trash2 size={14} /> Delete card
+                    </button>
+                  </div>
                   <p className="reference prose">
                     <MathText text={result.answer} />
                   </p>
@@ -611,6 +667,41 @@ export function Study({
           </div>
         )}
       </main>
+      {confirmDelete && question && (
+        <Modal
+          title="Delete this card?"
+          close={() => {
+            if (!busy) setConfirmDelete(false);
+          }}
+        >
+          <form
+            className="stack"
+            onSubmit={(e) => {
+              e.preventDefault();
+              deleteCard();
+            }}
+          >
+            <strong className="prose">
+              <MathText text={question.question} />
+            </strong>
+            <p>
+              This will delete the card from all decks and your review queue,
+              along with its review history. This can’t be undone.
+            </p>
+            <Warning message={error} />
+            {reload ? (
+              reloadButton
+            ) : (
+              <FormButtons
+                close={() => setConfirmDelete(false)}
+                label="Delete card"
+                busy={busy}
+                danger
+              />
+            )}
+          </form>
+        </Modal>
+      )}
       {paused && (
         <Modal title="Review paused" close={() => setPaused(false)}>
           <div className="stack">
