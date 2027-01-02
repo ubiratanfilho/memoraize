@@ -43,6 +43,11 @@ If you answered “40%” and used **Grade with AI**, choose **Ask AI** to ask
 feedback. Replies stream into the review with formatted text and equations.
 You can follow up until you leave the card or edit your answer.
 
+Once the reference answer appears, choose **Delete card** to permanently
+delete the card and its review history. Confirm to continue with the next
+card without recording a rating. To keep the history, use **Remove** in
+the Library instead.
+
 </details>
 
 ## Quick start

@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { Study } from "./Study";
-import type { User } from "../data";
+import type { SessionPlan, User } from "../data";
 
 const profile: User = {
   email: "learner@example.org",
@@ -18,6 +18,13 @@ const profile: User = {
   enrolled: true,
 };
 
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function () {
+  this.open = false;
+};
+
 async function enterText(input: HTMLTextAreaElement, text: string) {
   await act(async () => {
     const value = Object.getOwnPropertyDescriptor(
@@ -29,7 +36,7 @@ async function enterText(input: HTMLTextAreaElement, text: string) {
   });
 }
 
-test("the answer field is ready to type on each card in a keyboard review", async () => {
+async function renderStudy(user: User, plan: SessionPlan) {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("scrollTo", vi.fn());
   const host = document.createElement("div");
@@ -40,20 +47,41 @@ test("the answer field is ready to type on each card in a keyboard review", asyn
     host.remove();
     vi.unstubAllGlobals();
   });
+  await act(async () =>
+    root.render(<Study user={user} plan={plan} exit={vi.fn()} />),
+  );
+  const click = async (selector: string) =>
+    act(async () => host.querySelector<HTMLButtonElement>(selector)!.click());
+  return { host, click };
+}
 
-  const first = {
-    id: 1,
-    attempt: "first",
-    title: "Examples",
-    color: "mint",
-    question: "First question?",
-  };
-  const second = {
-    ...first,
-    id: 2,
-    attempt: "second",
-    question: "Next question?",
-  };
+const first = {
+  id: 1,
+  attempt: "first",
+  title: "Examples",
+  color: "mint",
+  question: "First question?",
+};
+const second = {
+  ...first,
+  id: 2,
+  attempt: "second",
+  question: "Next question?",
+};
+const manualAnswer = {
+  answer: "Yes",
+  criteria: [],
+  intervals: { 1: 60, 2: 330, 3: 600, 4: 691200 },
+};
+const oneCardLeft = {
+  today: 0,
+  review_limit: 5,
+  remaining: 5,
+  available: 1,
+  decks: [{ id: 3, fresh: 1, due: 0 }],
+};
+
+test("the answer field is ready to type on each card in a keyboard review", async () => {
   const fetch = vi
     .fn()
     .mockResolvedValueOnce(Response.json(first))
@@ -75,11 +103,7 @@ test("the answer field is ready to type on each card in a keyboard review", asyn
       ),
     );
 
-  await act(async () =>
-    root.render(
-      <Study user={profile} plan={{ size: 2, deck: null }} exit={vi.fn()} />,
-    ),
-  );
+  const { host } = await renderStudy(profile, { size: 2, deck: null });
   const input = host.querySelector("textarea")!;
   expect(document.activeElement).toBe(input);
   await enterText(input, "42");
@@ -121,14 +145,9 @@ test("infinite mode requires a click and undo restores the mode of each rating",
     attempt: "extra",
     question: "Another question?",
   };
-  const answer = {
-    answer: "Yes",
-    criteria: [],
-    intervals: { 1: 60, 2: 330, 3: 600, 4: 691200 },
-  };
   const responses = [
     Response.json(daily),
-    Response.json(answer),
+    Response.json(manualAnswer),
     Response.json({ review_id: 5 }),
     Response.json({ detail: "review_limit" }, { status: 409 }),
     Response.json({
@@ -139,7 +158,7 @@ test("infinite mode requires a click and undo restores the mode of each rating",
       decks: [{ id: 3, fresh: 2, due: 0 }],
     }),
     Response.json(extra),
-    Response.json(answer),
+    Response.json(manualAnswer),
     Response.json({ review_id: 6 }),
     Response.json(null),
     Response.json({ card_id: 6 }),
@@ -203,12 +222,6 @@ test("infinite mode requires a click and undo restores the mode of each rating",
 test("dictation fills an editable draft and only an explicit rating saves a review", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("scrollTo", vi.fn());
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-  };
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
@@ -340,23 +353,16 @@ function chatResponse(...events: object[]) {
 }
 
 async function renderMissedCard(verdict: "incorrect" | "partial") {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.stubGlobal("scrollTo", vi.fn());
   HTMLTextAreaElement.prototype.scrollIntoView = vi.fn();
-  const host = document.createElement("div");
-  document.body.append(host);
-  const root = createRoot(host);
-  onTestFinished(async () => {
-    await act(async () => root.unmount());
-    host.remove();
+  onTestFinished(() => {
     Reflect.deleteProperty(HTMLTextAreaElement.prototype, "scrollIntoView");
-    vi.unstubAllGlobals();
   });
   const requests: [string, unknown][] = [];
   const chat = vi.fn<(signal: AbortSignal) => Promise<Response>>();
-  function delayReply() {
+  const remove = vi.fn<() => Promise<Response>>();
+  function delayReply(request: typeof chat | typeof remove) {
     let finish!: (response: Response) => void;
-    chat.mockReturnValueOnce(
+    request.mockReturnValueOnce(
       new Promise((resolve) => {
         finish = resolve;
       }),
@@ -365,7 +371,9 @@ async function renderMissedCard(verdict: "incorrect" | "partial") {
   }
   let attempt = 0;
   vi.stubGlobal("fetch", async (path: string, options: RequestInit) => {
-    requests.push([path, JSON.parse(String(options.body))]);
+    requests.push([path, options.body && JSON.parse(String(options.body))]);
+    if (options.method === "DELETE") return remove();
+    if (path === "/api/home") return Response.json(oneCardLeft);
     if (path === "/api/review/next") {
       return Response.json({
         id: ++attempt,
@@ -388,22 +396,141 @@ async function renderMissedCard(verdict: "incorrect" | "partial") {
     if (path === "/api/review/rate") return Response.json({ review_id: 1 });
     throw new Error("Unexpected request to " + path);
   });
-  const click = async (selector: string) =>
-    act(async () => host.querySelector<HTMLButtonElement>(selector)!.click());
+  const { host, click } = await renderStudy(profile, { size: 2, deck: null });
   const type = (text: string) =>
     enterText(host.querySelector("textarea")!, text);
-  await act(async () =>
-    root.render(
-      <Study user={profile} plan={{ size: 2, deck: null }} exit={vi.fn()} />,
-    ),
-  );
   await type("40%");
   await click(".answer-actions .primary");
   expect(host.textContent).toContain("Ask AI");
   await click(".verdict [aria-expanded]");
   expect(requests).toHaveLength(2);
-  return { host, requests, chat, click, type, delayReply };
+  return { host, requests, chat, click, type, delayReply, remove };
 }
+
+test("canceling deletion preserves the revealed answer and chat without rating or pausing", async () => {
+  const { host, click, requests, type } = await renderMissedCard("partial");
+  await type("Why?");
+  await click(".answer .red");
+  const dialog = host.querySelector("dialog")!;
+  expect(dialog.textContent).toContain("Question 1");
+  expect(dialog.textContent).toContain("all decks");
+  expect(dialog.textContent).toContain("review history");
+  for (const key of ["3", "Escape"]) {
+    await act(async () =>
+      dialog.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true }),
+      ),
+    );
+  }
+  await click('dialog form [type="button"]');
+  expect(host.querySelector("dialog")).toBeNull();
+  expect(host.querySelector(".your-answer")!.textContent).toContain("40%");
+  expect(host.querySelector("textarea")!.value).toBe("Why?");
+  expect(requests).toHaveLength(2);
+});
+
+test("confirmed deletion advances once without rating or skipping the card", async () => {
+  const { host, click, requests, remove, delayReply } =
+    await renderMissedCard("incorrect");
+  const finish = delayReply(remove);
+  await click(".answer .red");
+  const confirm = host.querySelector<HTMLButtonElement>("dialog .danger")!;
+  await act(async () => {
+    confirm.click();
+    confirm.click();
+  });
+  expect(confirm.disabled).toBe(true);
+  expect(remove).toHaveBeenCalledTimes(1);
+  expect(requests.at(-1)?.[0]).toBe("/api/review/attempt-1/card");
+  await act(async () => finish(Response.json(oneCardLeft)));
+  expect(requests.slice(2)).toEqual([
+    ["/api/review/attempt-1/card", undefined],
+    ["/api/review/next", { deck_id: null, skip: [] }],
+  ]);
+  expect(host.textContent).toContain("Question 2");
+  expect(host.textContent).toContain("1 of 1");
+  expect(host.textContent).not.toContain("Delete card");
+  expect(host.querySelector(".review-chat")).toBeNull();
+  expect(document.activeElement).toBe(host.querySelector("#answer"));
+});
+
+test("a stale deletion keeps the card until the learner reloads the queue", async () => {
+  const { host, click, remove, requests } = await renderMissedCard("partial");
+  remove.mockResolvedValueOnce(
+    Response.json({ detail: "stale_card" }, { status: 409 }),
+  );
+  await click(".answer .red");
+  await click("dialog .danger");
+  expect(host.querySelector('dialog [role="alert"]')!.textContent).toContain(
+    "This card changed elsewhere.",
+  );
+  expect(host.querySelector("dialog .danger")).toBeNull();
+  expect(requests).toHaveLength(3);
+  await click("dialog .secondary");
+  expect(host.querySelector("dialog")).toBeNull();
+  expect(host.textContent).toContain("Question 2");
+  expect(host.textContent).toContain("1 of 1");
+});
+
+test.each([4, 5, 6])(
+  "deleting a repeat leaves %i daily ratings and only the surviving card to undo",
+  async (today) => {
+    const date = "2027-01-02";
+    const replies = [
+      first,
+      manualAnswer,
+      { review_id: 7 },
+      second,
+      manualAnswer,
+      { review_id: 8 },
+      { ...first, attempt: "repeat" },
+      manualAnswer,
+      {
+        date,
+        today,
+        review_limit: 5,
+        remaining: Math.max(0, 5 - today),
+        available: 10,
+        decks: [{ id: 3, due: 0, fresh: 0 }],
+      },
+      null,
+      { card_id: 2 },
+      { ...second, attempt: "after-undo" },
+    ];
+    const requests: [string, unknown][] = [];
+    vi.stubGlobal("fetch", async (path: string, options: RequestInit) => {
+      requests.push([path, options.body && JSON.parse(String(options.body))]);
+      return Response.json(replies.shift());
+    });
+    const { host, click } = await renderStudy(
+      { ...profile, has_key: false },
+      { size: 0, deck: 3, infiniteOn: date },
+    );
+    for (const rating of [1, 3]) {
+      await click(".answer-actions button");
+      await click(".rate-" + rating);
+    }
+    await click(".answer-actions button");
+    await click(".answer .red");
+    await click("dialog .danger");
+    const queue = { deck_id: 3, skip: [] };
+    const infinite = { ...queue, infinite_on: date };
+    expect(requests.at(-1)).toEqual([
+      "/api/review/next",
+      today >= 5 ? infinite : queue,
+    ]);
+    expect(host.textContent).toContain("1 review recorded");
+    await click('[aria-label="Undo last review"]');
+    expect(requests.slice(-2)).toEqual([
+      ["/api/review/undo", { review_id: 8 }],
+      ["/api/review/next", today > 5 ? infinite : queue],
+    ]);
+    expect(
+      host.querySelector<HTMLButtonElement>('[aria-label="Undo last review"]')!
+        .disabled,
+    ).toBe(true);
+  },
+);
 
 test("chat follows the current grade and typing never rates the card", async () => {
   const { host, requests, chat, click, type } =
@@ -466,7 +593,7 @@ test("a failed follow-up keeps the draft and needs an explicit retry", async () 
   const send = host.querySelector<HTMLButtonElement>(
     '[aria-label="Send question"]',
   )!;
-  const finish = delayReply();
+  const finish = delayReply(chat);
   await type("What did I miss?");
   await act(async () => {
     send.click();
@@ -518,7 +645,7 @@ test("a stale chat offers to reload the queue without saving a rating", async ()
 test("skipping aborts a pending reply and late errors cannot invalidate the next card", async () => {
   const { host, click, type, delayReply, chat } =
     await renderMissedCard("incorrect");
-  const finish = delayReply();
+  const finish = delayReply(chat);
   await type("Why?");
   await click('[aria-label="Send question"]');
   await click(".study-footer button");

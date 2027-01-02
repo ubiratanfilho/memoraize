@@ -136,6 +136,64 @@ def test_edit_invalidates_attempt_and_pause_hides_card(logged):
     assert logged.post(f"/api/review/{uuid4()}/check", json={}).status_code == 409
 
 
+def test_delete_requires_the_current_revealed_attempt(logged):
+    card = get_attempt(logged)
+    path = f"/api/review/{card['attempt']}/card"
+    assert logged.delete(path).json() == {"detail": "reveal_first"}
+    reveal(logged, card["attempt"])
+    with TestClient(app, headers={"x-memoraize": "1"}) as anonymous:
+        assert anonymous.delete(path).status_code == 401
+    assert logged.delete(path, headers={"x-memoraize": ""}).status_code == 403
+    assert logged.put(
+        f"/api/cards/{card['id']}",
+        json={
+            "deck_id": card["deck_id"],
+            "version": card["version"],
+            "question": "Updated elsewhere?",
+            "answer": "Yes",
+        },
+    ).is_success
+    assert logged.delete(path).json() == {"detail": "stale_card"}
+    assert get_attempt(logged)["question"] == "Updated elsewhere?"
+
+
+def test_delete_revealed_card_erases_only_its_history_and_attempts(logged):
+    first, second, *_ = logged.get("/api/home").json()["decks"]
+    other = get_attempt(logged, second["id"])
+    reveal(logged, other["attempt"])
+    assert rate(logged, other["attempt"], 4).is_success
+    card = get_attempt(logged, first["id"])
+    reveal(logged, card["attempt"])
+    assert rate(logged, card["attempt"], 1).is_success
+    with transaction() as db:
+        db.execute("UPDATE cards SET due_at=now() WHERE id=%s", (card["id"],))
+    repeat = get_attempt(logged)
+    assert repeat["id"] == card["id"]
+    reveal(logged, repeat["attempt"])
+    path = f"/api/review/{repeat['attempt']}/card"
+    result = logged.delete(path)
+    assert result.is_success, result.text
+    home = result.json()
+    assert home["today"] == 1 and home["remaining"] == home["review_limit"] - 1
+    assert home["decks"][0]["total"] == first["total"] - 1
+    assert home["decks"][1]["total"] == second["total"]
+    assert get_attempt(logged, first["id"])["id"] != card["id"]
+    assert all(c["id"] != card["id"] for c in logged.get("/api/cards").json())
+    progress = logged.get("/api/progress").json()
+    assert progress["ratings"] == [{"rating": 4, "n": 1}]
+    assert [r["question"] for r in progress["recent"]] == [other["question"]]
+    assert logged.delete(path).json() == {"detail": "stale_card"}
+    assert rate(logged, repeat["attempt"]).json() == {"detail": "stale_card"}
+    assert rate(logged, card["attempt"], 1).json() == {"detail": "stale_card"}
+    with transaction() as db:
+        assert not db.execute(
+            "SELECT 1 FROM cards WHERE id=%s", (card["id"],)
+        ).fetchone()
+        assert not db.execute(
+            "SELECT 1 FROM attempts WHERE card_id=%s", (card["id"],)
+        ).fetchone()
+
+
 def test_due_learning_first_and_independent_scope(logged):
     data = logged.get("/api/home").json()
     a = get_attempt(logged, data["decks"][2]["id"])

@@ -88,6 +88,29 @@ def test_text_edit_replay_batch_and_detach(logged):
     }
 
 
+def test_review_deletion_keeps_the_source_and_unrelated_suggestions(logged):
+    existing = [card["id"] for card in logged.get("/api/cards").json()]
+    source = create_source(logged, "Question :: One\nEdit :: Two\nOther :: Three")
+    path = f"/api/sources/{source}"
+    assert logged.post(path + "/generate?method=manual").is_success
+    drafts = {p["question"]: p for p in inbox(logged)}
+    resolve(logged, [drafts["Question"]])
+    card = logged.post("/api/review/next", json={"skip": existing}).json()
+    reveal(logged, card["attempt"])
+    with transaction() as db:
+        db.execute(
+            """UPDATE proposals SET action='revise',target=%s,target_version=%s
+            WHERE id=%s""",
+            (card["id"], card["version"], drafts["Edit"]["id"]),
+        )
+    assert logged.delete(f"/api/review/{card['attempt']}/card").is_success
+    (remaining,) = logged.get("/api/sources").json()["sources"]
+    assert remaining["id"] == source and remaining["cards"] == 0
+    assert inbox(logged) == [drafts["Other"]]
+    passages = logged.get(path + "/passages").json()
+    assert passages[0]["text"] == "Question :: One" and not passages[0]["cards"]
+
+
 def test_notion_refresh_proposal_during_review_and_revocation(logged, monkeypatch):
     uid = str(uuid4())
     monkeypatch.setattr(
